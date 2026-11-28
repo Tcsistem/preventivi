@@ -47,11 +47,17 @@ Deno.serve(async (req) => {
       const pref = pulisci(b.preferenza, 40).toLowerCase();
       const r = await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/wx-cal", { method: "POST",
         headers: { "Content-Type": "application/json", "x-segreto": hook },
-        body: JSON.stringify({ azione: "liberi", giorni: 5, durata: 60, fascia: /matt/.test(pref) ? "mattina" : /pom/.test(pref) ? "pomeriggio" : "" }) });
+        body: JSON.stringify({ azione: "liberi", giorni: 5, durata: 60, fascia: /matt/.test(pref) ? "mattina" : /pom/.test(pref) ? "pomeriggio" : "",
+          data: /^\d{4}-\d{2}-\d{2}$/.test(pulisci(b.data, 10)) ? pulisci(b.data, 10) : "", ora: /^\d{1,2}:\d{2}$/.test(pulisci(b.ora, 5)) ? pulisci(b.ora, 5) : "" }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) return json({ ok: false, messaggio: "Il calendario non è raggiungibile ora: apri il ticket senza data, l'ufficio richiamerà per fissare l'appuntamento." });
-      return json({ ok: true, orari: (d.liberi || []).slice(0, 10).map((x: any) => ({ data_intervento: x.data, ora_intervento: x.ora, descrizione: x.testo })),
-        nota: "Proponi al cliente 3 o 4 di questi orari. Quando ne sceglie uno passa data_intervento e ora_intervento ad apri_ticket." });
+      const rq = d.richiesto;
+      return json({ ok: true,
+        orario_richiesto: rq ? { data_intervento: rq.data, ora_intervento: rq.ora, descrizione: rq.testo, libero: !!rq.libero, motivo: rq.motivo || "" } : null,
+        orari: (d.liberi || []).slice(0, 10).map((x: any) => ({ data_intervento: x.data, ora_intervento: x.ora, descrizione: x.testo })),
+        nota: rq ? (rq.libero ? "L'orario chiesto dal cliente è libero: puoi fissarlo passando data_intervento e ora_intervento ad apri_ticket."
+                              : "L'orario chiesto non è disponibile (" + (rq.motivo || "") + "): proponi gli orari liberi di quel giorno o chiedi un altro giorno.")
+                 : "Proponi al cliente 3 o 4 di questi orari, sia di mattina sia di pomeriggio. Quando ne sceglie uno passa data_intervento e ora_intervento ad apri_ticket." });
     }
 
     // ------------------------------------------------------------------ apri ticket
