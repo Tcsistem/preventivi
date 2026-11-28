@@ -41,6 +41,19 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const azione = String(b.azione || "");
 
+    // ------------------------------------------------------------------ orari liberi (dal calendario condiviso)
+    if (azione === "disponibilita") {
+      const hook = (await sb.from("wx_segreti").select("valore").eq("chiave", "cal_hook").maybeSingle()).data?.valore || "";
+      const pref = pulisci(b.preferenza, 40).toLowerCase();
+      const r = await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/wx-cal", { method: "POST",
+        headers: { "Content-Type": "application/json", "x-segreto": hook },
+        body: JSON.stringify({ azione: "liberi", giorni: 5, durata: 60, fascia: /matt/.test(pref) ? "mattina" : /pom/.test(pref) ? "pomeriggio" : "" }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) return json({ ok: false, messaggio: "Il calendario non è raggiungibile ora: apri il ticket senza data, l'ufficio richiamerà per fissare l'appuntamento." });
+      return json({ ok: true, orari: (d.liberi || []).slice(0, 10).map((x: any) => ({ data_intervento: x.data, ora_intervento: x.ora, descrizione: x.testo })),
+        nota: "Proponi al cliente 3 o 4 di questi orari. Quando ne sceglie uno passa data_intervento e ora_intervento ad apri_ticket." });
+    }
+
     // ------------------------------------------------------------------ apri ticket
     if (azione === "apri_ticket") {
       const descrizione = pulisci(b.descrizione);
@@ -73,15 +86,17 @@ Deno.serve(async (req) => {
       const canale = pulisci(b.canale, 40) || "chat";
       const urg = PRIO[pulisci(b.urgenza, 20).toLowerCase()] || "Normale";
       const oggetto = pulisci(b.oggetto, 200) || descrizione.split(/[.\n]/)[0].slice(0, 120);
+      const dataInt = /^\d{4}-\d{2}-\d{2}$/.test(pulisci(b.data_intervento, 10)) ? pulisci(b.data_intervento, 10) : null;
+      const oraInt = dataInt && /^\d{1,2}:\d{2}$/.test(pulisci(b.ora_intervento, 5)) ? pulisci(b.ora_intervento, 5).padStart(5, "0") : null;
       const quando = new Date().toISOString();
       let numero = "", res: any = null;
       for (let t = 0; t < 3; t++) {
         numero = (await sb.rpc("wx_prossimo_ticket")).data || ("T" + Date.now());
         res = await sb.from("wx_ticket").insert({
-          numero, stato: "Nuovo", priorita: urg, canale, cliente_id: cli?.id || null, cliente: cli?.rs || azienda,
+          numero, stato: dataInt ? "Pianificato" : "Nuovo", priorita: urg, data_intervento: dataInt, ora_intervento: oraInt, durata_min: 60, canale, cliente_id: cli?.id || null, cliente: cli?.rs || azienda,
           richiedente: pulisci(b.richiedente, 200), telefono, email, indirizzo: pulisci(b.indirizzo, 300) || (cli ? [cli.ind, cli.cap, cli.citta, cli.prov].filter(Boolean).join(" ") : ""),
           oggetto, descrizione, email_message_id: msgId || null, cliente_suggeriti: suggeriti,
-          storico: [{ quando, chi: canale, testo: "Ticket aperto da " + canale }], created_by: null, updated_by: null,
+          storico: [{ quando, chi: canale, testo: "Ticket aperto da " + canale + (dataInt ? ` · intervento richiesto dal cliente per il ${dataInt.split("-").reverse().join("/")}${oraInt ? " alle " + oraInt : ""}` : "") }], created_by: null, updated_by: null,
         }).select("id").single();
         if (!res.error || res.error.code !== "23505") break;
       }
@@ -89,7 +104,8 @@ Deno.serve(async (req) => {
       const chi = [pulisci(b.richiedente, 200), cli?.rs || azienda].filter(Boolean).join(" – ");
       return json({ ok: true, numero, cliente_riconosciuto: !!cli, priorita: urg,
         link: SITO + "#ticket=" + res.data.id,
-        messaggio_ufficio: `🛠 Nuova richiesta di assistenza ${numero} (${urg}, da ${canale})${chi ? " – " + chi : ""}${telefono ? " – tel. " + telefono : ""}: ${oggetto}. ${SITO}#ticket=${res.data.id}` });
+        pianificato: dataInt ? `${dataInt.split("-").reverse().join("/")}${oraInt ? " alle " + oraInt : ""}` : "",
+        messaggio_ufficio: `🛠 Nuova richiesta di assistenza ${numero} (${urg}, da ${canale})${chi ? " – " + chi : ""}${telefono ? " – tel. " + telefono : ""}: ${oggetto}.${dataInt ? ` 📅 Intervento fissato dal cliente: ${dataInt.split("-").reverse().join("/")}${oraInt ? " ore " + oraInt : ""}.` : ""} ${SITO}#ticket=${res.data.id}` });
     }
 
     // ------------------------------------------------------------------ stato ticket (solo informazioni non interne)

@@ -78,6 +78,43 @@ async function sincronizza(id: string) {
   }
 }
 
+// orari liberi nel calendario: giorni feriali 9-13 e 14-18, a partire da domani
+const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+function oraRoma(d = new Date()) { // data e minuti del giorno nell'ora di Roma
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { data: `${p.year}-${p.month}-${p.day}`, min: (+p.hour % 24) * 60 + +p.minute };
+}
+async function liberi(giorni = 5, durata = 60, fascia = "") {
+  const u = encodeURIComponent(casella()), oggi = oraRoma().data;
+  const dd: string[] = []; let g = new Date(oggi + "T12:00:00Z");
+  while (dd.length < Math.min(10, Math.max(1, giorni))) { g = new Date(g.getTime() + 864e5); const w = g.getUTCDay(); if (w !== 0 && w !== 6) dd.push(g.toISOString().slice(0, 10)); }
+  const ev = await graph(`/users/${u}/calendarView?startDateTime=${dd[0]}T00:00:00&endDateTime=${dd[dd.length - 1]}T23:59:59&$select=start,end,showAs,isAllDay&$top=200`,
+    { headers: { Prefer: 'outlook.timezone="Europe/Rome"' } });
+  const occ: Record<string, [number, number][]> = {};
+  for (const e of ev?.value || []) {
+    if (e.showAs === "free") continue;
+    const s = String(e.start.dateTime), f = String(e.end.dateTime);
+    for (const d of dd) {
+      if (s.slice(0, 10) > d || f.slice(0, 10) < d) continue;
+      const a = s.slice(0, 10) < d ? 0 : +s.slice(11, 13) * 60 + +s.slice(14, 16);
+      const b = f.slice(0, 10) > d ? 1440 : +f.slice(11, 13) * 60 + +f.slice(14, 16);
+      (occ[d] ||= []).push([a, b]);
+    }
+  }
+  const fasce = fascia === "mattina" ? [[540, 780]] : fascia === "pomeriggio" ? [[840, 1080]] : [[540, 780], [840, 1080]];
+  const out: any[] = [];
+  for (const d of dd) {
+    let n = 0;
+    for (const [fa, fb] of fasce) for (let t = fa; t + durata <= fb && n < 3; t += 60) {
+      if ((occ[d] || []).some(([a, b]) => t < b && t + durata > a)) continue;
+      const dt = new Date(d + "T12:00:00Z"); const ora = `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+      out.push({ data: d, ora, testo: `${GIORNI[dt.getUTCDay()]} ${dt.getUTCDate()} ${MESI[dt.getUTCMonth()]} alle ${ora.replace(/^0/, "")}` }); n++;
+    }
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -96,6 +133,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, calendario: cal?.name || "", casella: casella() });
     }
     if (b.azione === "sincronizza") return json(await sincronizza(String(b.ticket)));
+    if (b.azione === "liberi") return json({ ok: true, liberi: await liberi(+b.giorni || 5, +b.durata || 60, String(b.fascia || "")) });
     if (b.azione === "cancella" && b.evento_id) {
       try { await graph(`/users/${encodeURIComponent(casella())}/events/${b.evento_id}`, { method: "DELETE" }); } catch (e: any) { if (e.status !== 404) throw e; }
       return json({ ok: true });
