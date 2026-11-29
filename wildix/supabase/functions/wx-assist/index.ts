@@ -34,7 +34,7 @@ function somiglianza(a: string, b: string): number {
 
 // ------------------------------------------------------------------ SMS di conferma al cliente (CLASSOUND)
 // Due modi, scelti dai segreti presenti nelle Edge Functions:
-//  A) API del centralino: SMS_PBX_USER + SMS_PBX_PASS (utente con numero CLASSOUND come Office number), SMS_PBX_HOST (default tcsistem.wildixin.com)
+//  A) API del centralino: SMS_PBX_APIKEY (Company API Key wsk-v1-..., scope callcontrol:*, con l'interno che invia) oppure SMS_PBX_USER + SMS_PBX_PASS (utente con numero CLASSOUND come Office number), SMS_PBX_HOST (default tcsistem.wildixin.com)
 //  B) CLASSOUND sms-outbound: SMS_CLASSOUND_SERIAL + SMS_CLASSOUND_TOKEN (pbx:token del centralino), SMS_MITTENTE (sender ID registrato)
 // SMS_ATTIVO = "no" lo spegne. Solo cellulari: i numeri fissi vengono saltati.
 function cellulare(t: string): string {
@@ -50,10 +50,11 @@ async function inviaSms(numero: string, testo: string): Promise<{ ok: boolean; i
   if (env("SMS_ATTIVO").toLowerCase() === "no") return { ok: false, info: "SMS disattivati" };
   const ctl = AbortSignal.timeout(10000);
   try {
-    if (env("SMS_PBX_USER") && env("SMS_PBX_PASS")) {
+    if (env("SMS_PBX_APIKEY") || (env("SMS_PBX_USER") && env("SMS_PBX_PASS"))) {
       const host = env("SMS_PBX_HOST") || "tcsistem.wildixin.com";
-      const r = await fetch(`https://${host}/api/v1/originate/sms`, { method: "POST", signal: ctl,
-        headers: { Authorization: "Basic " + btoa(env("SMS_PBX_USER") + ":" + env("SMS_PBX_PASS")), "Content-Type": "application/x-www-form-urlencoded" },
+      const aut = env("SMS_PBX_APIKEY") ? "Bearer " + env("SMS_PBX_APIKEY") : "Basic " + btoa(env("SMS_PBX_USER") + ":" + env("SMS_PBX_PASS"));
+      const r = await fetch(`https://${host}/api/v1/originate/sms/`, { method: "POST", signal: ctl,
+        headers: { Authorization: aut, "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ number: numero, message: testo }) });
       const t = await r.text();
       return { ok: r.ok && !/"type"\s*:\s*"error"/i.test(t), info: `centralino ${r.status} ${t.slice(0, 200)}` };
