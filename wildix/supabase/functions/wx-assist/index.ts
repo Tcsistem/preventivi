@@ -32,6 +32,45 @@ function somiglianza(a: string, b: string): number {
   return 1 - prev[b.length] / Math.max(a.length, b.length);
 }
 
+// ------------------------------------------------------------------ SMS di conferma al cliente (CLASSOUND)
+// Due modi, scelti dai segreti presenti nelle Edge Functions:
+//  A) API del centralino: SMS_PBX_USER + SMS_PBX_PASS (utente con numero CLASSOUND come Office number), SMS_PBX_HOST (default tcsistem.wildixin.com)
+//  B) CLASSOUND sms-outbound: SMS_CLASSOUND_SERIAL + SMS_CLASSOUND_TOKEN (pbx:token del centralino), SMS_MITTENTE (sender ID registrato)
+// SMS_ATTIVO = "no" lo spegne. Solo cellulari: i numeri fissi vengono saltati.
+function cellulare(t: string): string {
+  let n = t.replace(/[^\d+]/g, "");
+  if (n.startsWith("00")) n = "+" + n.slice(2);
+  if (/^3\d{8,9}$/.test(n)) n = "+39" + n;
+  if (/^39 ?3\d{8,9}$/.test(n)) n = "+" + n;
+  return /^\+393\d{8,9}$/.test(n) ? n : (/^\+(?!39)\d{8,15}$/.test(n) ? n : "");
+}
+const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+async function inviaSms(numero: string, testo: string): Promise<{ ok: boolean; info: string }> {
+  const env = (k: string) => (Deno.env.get(k) || "").trim();
+  if (env("SMS_ATTIVO").toLowerCase() === "no") return { ok: false, info: "SMS disattivati" };
+  const ctl = AbortSignal.timeout(10000);
+  try {
+    if (env("SMS_PBX_USER") && env("SMS_PBX_PASS")) {
+      const host = env("SMS_PBX_HOST") || "tcsistem.wildixin.com";
+      const r = await fetch(`https://${host}/api/v1/originate/sms`, { method: "POST", signal: ctl,
+        headers: { Authorization: "Basic " + btoa(env("SMS_PBX_USER") + ":" + env("SMS_PBX_PASS")), "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ number: numero, message: testo }) });
+      const t = await r.text();
+      return { ok: r.ok && !/"type"\s*:\s*"error"/i.test(t), info: `centralino ${r.status} ${t.slice(0, 200)}` };
+    }
+    if (env("SMS_CLASSOUND_SERIAL") && env("SMS_CLASSOUND_TOKEN")) {
+      const r = await fetch("https://sms-outbound.wildix.com/send/", { method: "POST", signal: ctl,
+        headers: { Authorization: "Basic " + btoa(env("SMS_CLASSOUND_SERIAL") + ":" + env("SMS_CLASSOUND_TOKEN")), "Content-Type": "application/json" },
+        body: JSON.stringify({ serial: env("SMS_CLASSOUND_SERIAL"), to: numero, from: env("SMS_MITTENTE") || "TCSistem", message: testo, license: "premium" }) });
+      const t = await r.text();
+      return { ok: r.ok, info: `classound ${r.status} ${t.slice(0, 200)}` };
+    }
+    return { ok: false, info: "SMS non configurati" };
+  } catch (e) {
+    return { ok: false, info: "errore invio SMS: " + (e as Error).message };
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const key = Deno.env.get("WX_BOT_KEY");
@@ -107,8 +146,23 @@ Deno.serve(async (req) => {
         if (!res.error || res.error.code !== "23505") break;
       }
       if (res.error) throw new Error(res.error.message);
+      // SMS di conferma al cliente (non per le richieste dei colleghi)
+      let sms = { inviato: false, numero: "", info: "" };
+      const cell = canale === "chat interna" ? "" : cellulare(telefono);
+      if (cell) {
+        let quandoTxt = "";
+        if (dataInt) { const d = new Date(dataInt + "T12:00:00Z"); quandoTxt = ` Intervento fissato ${GIORNI[d.getUTCDay()]} ${dataInt.slice(8, 10)}/${dataInt.slice(5, 7)}${oraInt ? " alle " + oraInt : ""}.`; }
+        const testo = `TC Sistem: abbiamo aperto la sua richiesta di assistenza n. ${numero}.${quandoTxt || " La ricontatteremo al piu' presto."} Indichi questo numero per ogni informazione.`;
+        const r = await inviaSms(cell, testo);
+        sms = { inviato: r.ok, numero: cell, info: r.info };
+        if (r.info !== "SMS non configurati" && r.info !== "SMS disattivati") {
+          const { data: tk } = await sb.from("wx_ticket").select("storico").eq("id", res.data.id).single();
+          await sb.from("wx_ticket").update({ storico: [...(tk?.storico || []), { quando: new Date().toISOString(), chi: "sistema",
+            testo: r.ok ? `SMS di conferma inviato al ${cell}` : `SMS di conferma NON inviato al ${cell} (${r.info.slice(0, 150)})` }] }).eq("id", res.data.id);
+        }
+      }
       const chi = [pulisci(b.richiedente, 200), cli?.rs || azienda].filter(Boolean).join(" – ");
-      return json({ ok: true, numero, cliente_riconosciuto: !!cli, priorita: urg,
+      return json({ ok: true, numero, cliente_riconosciuto: !!cli, priorita: urg, sms_inviato: sms.inviato,
         link: SITO + "#ticket=" + res.data.id,
         pianificato: dataInt ? `${dataInt.split("-").reverse().join("/")}${oraInt ? " alle " + oraInt : ""}` : "",
         messaggio_ufficio: `🛠 Nuova richiesta di assistenza ${numero} (${urg}, da ${canale})${chi ? " – " + chi : ""}${telefono ? " – tel. " + telefono : ""}: ${oggetto}.${dataInt ? ` 📅 Intervento fissato dal cliente: ${dataInt.split("-").reverse().join("/")}${oraInt ? " ore " + oraInt : ""}.` : ""} ${SITO}#ticket=${res.data.id}` });
