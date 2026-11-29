@@ -9,6 +9,7 @@
 //   {"azione":"stato_ticket","numero":"T001-26"}
 //   {"azione":"aggiungi_nota","numero":"T001-26","testo":"...","chi":"..."}
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const SITO = "https://tcsistem.github.io/preventivi/wildix/";
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
@@ -69,6 +70,24 @@ async function inviaSms(numero: string, testo: string): Promise<{ ok: boolean; i
     return { ok: false, info: "SMS non configurati" };
   } catch (e) {
     return { ok: false, info: "errore invio SMS: " + (e as Error).message };
+  }
+}
+
+// ------------------------------------------------------------------ email di conferma al cliente (stesso Gmail SMTP dei rapportini: SMTP_USER / SMTP_PASS)
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+async function inviaEmail(a: string, oggetto: string, righe: string[]): Promise<{ ok: boolean; info: string }> {
+  const user = (Deno.env.get("SMTP_USER") || "").trim(), pass = (Deno.env.get("SMTP_PASS") || "").trim();
+  if (!user || !pass) return { ok: false, info: "email non configurata" };
+  if ((Deno.env.get("EMAIL_CONFERMA") || "").toLowerCase() === "no") return { ok: false, info: "email disattivate" };
+  const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } } });
+  try {
+    await client.send({ from: `TC Sistem Assistenza <${user}>`, to: a, replyTo: (Deno.env.get("EMAIL_RISPOSTA") || "supporto@tcsistem.it").trim(), subject: oggetto, content: righe.join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">${righe.map((r) => r ? `<p style="margin:0 0 10px">${esc(r)}</p>` : "").join("")}</div>` });
+    return { ok: true, info: "" };
+  } catch (e) {
+    return { ok: false, info: (e as Error).message };
+  } finally {
+    try { await client.close(); } catch (_) { /* */ }
   }
 }
 
@@ -162,8 +181,29 @@ Deno.serve(async (req) => {
             testo: r.ok ? `SMS di conferma inviato al ${cell}` : `SMS di conferma NON inviato al ${cell} (${r.info.slice(0, 150)})` }] }).eq("id", res.data.id);
         }
       }
+      // email di conferma al cliente (non per le richieste dei colleghi e non per i ticket nati da un'email: il cliente ha già scritto)
+      let mailOk = false;
+      if (canale !== "chat interna" && canale !== "email" && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) {
+        let quandoTxt = "Un nostro tecnico la ricontatterà al più presto.";
+        if (dataInt) { const d = new Date(dataInt + "T12:00:00Z"); quandoTxt = `Intervento fissato per ${GIORNI[d.getUTCDay()]} ${dataInt.split("-").reverse().join("/")}${oraInt ? " alle " + oraInt : ""}.`; }
+        const nome = pulisci(b.richiedente, 200);
+        const r = await inviaEmail(email, `Richiesta di assistenza ${numero} – TC Sistem`, [
+          `Gentile ${nome || "cliente"},`,
+          `abbiamo ricevuto la sua richiesta di assistenza e le abbiamo assegnato il numero ${numero}.`,
+          `Problema segnalato: ${oggetto}`,
+          quandoTxt,
+          `Per ogni informazione indichi il numero ${numero}. A fine intervento riceverà a questo indirizzo il rapportino firmato.`,
+          "", "Cordiali saluti,", "TC Sistem – Assistenza tecnica",
+          "Questa è un'email automatica: per comunicazioni risponda pure a questo messaggio." ]);
+        mailOk = r.ok;
+        if (r.info !== "email non configurata" && r.info !== "email disattivate") {
+          const { data: tk } = await sb.from("wx_ticket").select("storico").eq("id", res.data.id).single();
+          await sb.from("wx_ticket").update({ storico: [...(tk?.storico || []), { quando: new Date().toISOString(), chi: "sistema",
+            testo: r.ok ? `Email di conferma inviata a ${email}` : `Email di conferma NON inviata a ${email} (${r.info.slice(0, 150)})` }] }).eq("id", res.data.id);
+        }
+      }
       const chi = [pulisci(b.richiedente, 200), cli?.rs || azienda].filter(Boolean).join(" – ");
-      return json({ ok: true, numero, cliente_riconosciuto: !!cli, priorita: urg, sms_inviato: sms.inviato,
+      return json({ ok: true, numero, cliente_riconosciuto: !!cli, priorita: urg, sms_inviato: sms.inviato, email_inviata: mailOk,
         link: SITO + "#ticket=" + res.data.id,
         pianificato: dataInt ? `${dataInt.split("-").reverse().join("/")}${oraInt ? " alle " + oraInt : ""}` : "",
         messaggio_ufficio: `🛠 Nuova richiesta di assistenza ${numero} (${urg}, da ${canale})${chi ? " – " + chi : ""}${telefono ? " – tel. " + telefono : ""}: ${oggetto}.${dataInt ? ` 📅 Intervento fissato dal cliente: ${dataInt.split("-").reverse().join("/")}${oraInt ? " ore " + oraInt : ""}.` : ""} ${SITO}#ticket=${res.data.id}` });
