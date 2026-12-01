@@ -189,7 +189,7 @@
       </div>`;}).join("")}</div>
       <div class="row lm-foot">
         <span class="hint">${lista.length} voci · ${lista.filter(v=>v.proposte.length).length} con proposte · ${lista.filter(v=>v.inserita).length} inserite</span>
-        <button class="btn sp" id="lmClaude" type="button" title="Copia la richiesta e apre Claude: incollala e invia">🤖 Fai cercare a Claude</button>
+        <button class="btn sp" id="lmClaude" type="button" title="Copia la richiesta: poi apri Claude dall'icona nella barra di Chrome, incolla e invia">🤖 Copia richiesta per Claude</button>
         <button class="btn primary" id="lmIns" type="button"${daIns?"":" disabled"}>Inserisci nell'offerta (${daIns})</button>
       </div>`;
   }
@@ -220,10 +220,22 @@
   $("#lmVoci").addEventListener("click", e => {
     if (e.target.id === "lmIns") return inserisci();
     if (e.target.id === "lmClaude"){
-      const da = L().filter(v => !v.inserita).map(v => `- ${n2(v.qta)} × ${v.descr}`).join("\n");
-      const txt = `Componi l'offerta ${S.offer.numero || ""}: cerca su Esprinet, Sonepar e Visiotech queste voci e carica le proposte nella Lista materiali del gestionale (più conveniente in giacenza).\n${da}`;
-      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Richiesta copiata: incollala nella chat di Claude"), () => prompt("Copia questo testo e incollalo nella chat di Claude:", txt));
-      window.open("https://claude.ai/", "_blank", "noopener");
+      const voci = L().map((v, i) => ({i, v})).filter(x => !x.v.inserita);
+      if (!voci.length) return toast("Crea prima le voci della lista");
+      const elenco = voci.map(({i, v}) => `${i}. ${n2(v.qta)} × ${v.descr}\n   Esprinet: ${PORTALI[0].url(chiave(v.descr))}\n   Sonepar: ${PORTALI[1].url(chiave(v.descr))}\n   Visiotech: ${PORTALI[2].url(chiave(v.descr))}`).join("\n");
+      const txt = `Cerca nei portali dei fornitori (sono già collegato) il materiale dell'offerta ${S.offer.numero || ""} e carica le proposte nel gestionale TC Sistem.
+
+Per ogni voce apri le ricerche indicate (se una ricerca non dà risultati prova con parole più semplici) e prendi le 2-3 alternative più adatte: fornitore, codice, descrizione breve, MIO prezzo netto (non il listino), giacenza disponibile (numero, 0 se esaurito) e link alla pagina. Se un articolo si vende a confezioni, indica il prezzo a pezzo e scrivilo nelle note.
+Non mettere niente nel carrello e non ordinare nulla: leggi solo prezzi e disponibilità.
+
+Voci (numero voce. quantità × descrizione):
+${elenco}
+
+Alla fine torna sulla scheda del gestionale (tcsistem.github.io/preventivi/wildix) con l'offerta ${S.offer.numero || ""} aperta ed esegui nella pagina questo comando JavaScript, compilato con i dati trovati:
+wxProposte([{voce: 0, proposte: [{fornitore: "Esprinet", codice: "...", descr: "...", prezzo: 0.00, giacenza: 0, url: "https://...", note: ""}]}])
+(voce = numero della voce qui sopra). Poi dimmi in breve cosa hai trovato e quali voci non hai trovato.`;
+      const ok = () => toast("Richiesta copiata: apri Claude dall'icona nella barra di Chrome e incollala"), ko = () => prompt("Copia questo testo e incollalo in Claude (icona nella barra di Chrome):", txt);
+      navigator.clipboard ? navigator.clipboard.writeText(txt).then(ok, ko) : ko();
       return;
     }
     const mx = e.target.closest("[data-x=man],[data-x=manok]");
