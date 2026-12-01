@@ -251,6 +251,7 @@ function loadOfferIntoForm(){
   for (const id in PSTAMPA) $("#"+id).checked = !!o.parametri[PSTAMPA[id]];
   $("#gSconto").value = inN(o.parametri.sconto); $("#gRicarico").value = inN(o.parametri.ricarico);
   renderRighe(); renderCosti(); update(); ficInfo(); richInfo();
+  if (window.WX) window.WX.onLoad.forEach(f => { try{ f(); }catch(e){ console.error(e); } });
 }
 function richInfo(){
   const R = S.offer.parametri && S.offer.parametri.richiesta, el = $("#richInfo");
@@ -284,7 +285,7 @@ function rigaHtml(r, i){
   const tiers = r.tipo==="art" ? (S.byCode.get(r.fonte+"|"+r.codice)||[]).length : 0;
   const cod = r.tipo === "art"
     ? `<td class="cod"><span class="tag ${esc(r.fonte)}">${r.fonte==="PERSONALE"?"MAT":esc(r.fonte)}</span>${esc(r.codice)}${r.fascia ? `<br><span class="fascia" title="${tiers>1?"Fascia scelta in automatico dalla quantità":""}">${r.fonte==="CLASSOUND"?"":"fascia "}${esc(r.fascia)}</span>` : ""}</td>`
-    : `<td class="in"><input data-k="codice" value="${esc(r.codice)}" placeholder="Codice" style="min-width:90px"><span class="tag LIBERA">LIBERA</span></td>`;
+    : `<td class="in"><input data-k="codice" value="${esc(r.codice)}" placeholder="Codice" style="min-width:90px"><span class="tag LIBERA"${r.fornitore?` title="Fornitore: ${esc(r.fornitore)} (non va in stampa)"`:""}>${r.fornitore?esc(r.fornitore).slice(0,12):"LIBERA"}</span>${r.url?` <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Apri sul portale del fornitore">↗</a>`:""}</td>`;
   return `<tr data-i="${i}"><td class="idx">${i+1}${act}</td>${cod}
     <td class="in"><textarea data-k="descr" rows="2">${esc(r.descr)}</textarea></td>
     <td class="in">${perSel(r.periodo)}</td>
@@ -1346,6 +1347,8 @@ async function boot(){
   if (session) return startApp(session.user);
   showLogin(/error_description=/.test(flowHash) ? "Il link non è più valido: usa “Password dimenticata?”." : "");
 }
+// ponte per i moduli aggiuntivi (js/lista.js)
+window.WX = {S, $, $$, uid, num, eur, n2, inN, esc, toast, markDirty, renderRighe, update, ricalcolaPrezzo, onLoad:[]};
 window.addEventListener("beforeunload", e => { if (S.dirty && S.offer){ lsSet(draftKey(), S.offer); e.preventDefault(); e.returnValue = ""; } });
 boot();
 })();

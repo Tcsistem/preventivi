@@ -6,9 +6,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612012155">
-<link rel="stylesheet" href="css/wx.css?v=202612012155">
-<link rel="stylesheet" href="css/tema.css?v=202612012155">
+<link rel="stylesheet" href="../css/app.css?v=202612012242">
+<link rel="stylesheet" href="css/wx.css?v=202612012242">
+<link rel="stylesheet" href="css/tema.css?v=202612012242">
 </head>
 <body>
 
@@ -137,6 +137,31 @@
           <button class="btn" id="bSezione" type="button">+ Titolo di sezione</button>
           <span class="hint">Le righe libere servono per hardware di altri marchi, servizi, installazione, connettività…</span>
         </div>
+      </div>
+
+      <div class="card" id="lmCard">
+        <div class="card-h">
+          <h2>Lista materiali dai fornitori</h2>
+          <span class="hint">Sonepar · Visiotech · Esprinet · PDF del fornitore</span>
+        </div>
+        <div class="grid g2 lm-top">
+          <label class="f">Lista del materiale (una voce per riga)
+            <textarea id="lmTesto" rows="6" placeholder="n.1 rack dati da pavimento 42 unità profondità 600mm&#10;n.3 patch panel 24 porte con prese UTP cat 6&#10;n.2 ripiani da 450mm&#10;n.300 plug RJ45 UTP cat 6"></textarea>
+          </label>
+          <div class="lm-side">
+            <div class="row">
+              <button class="btn primary" id="lmDividi" type="button">Crea le voci</button>
+              <button class="btn" id="lmSvuota" type="button">Svuota</button>
+            </div>
+            <label class="lm-pdf">
+              <input type="file" id="lmPdf" accept="application/pdf" hidden>
+              <span class="btn" role="button">📄 Carica PDF del fornitore</span>
+              <input class="inp" id="lmForn" placeholder="Nome fornitore (es. Sonepar)" style="width:200px">
+            </label>
+            <p class="hint" style="margin:0">Le voci si cercano subito nei tuoi Materiali. Per prezzi e giacenze di Sonepar, Visiotech ed Esprinet chiedi a Claude <b>"componi l'offerta"</b>: cerca lui nei portali e carica qui le proposte. Il PDF di un'offerta del fornitore viene letto e abbinato alle voci.</p>
+          </div>
+        </div>
+        <div id="lmVoci"></div>
       </div>
 
       <div class="card">
@@ -394,8 +419,9 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612012155"></script>
-<script src="js/prova.js?v=202612012155"></script>
-<script src="js/app.js?v=202612012155"></script>
+<script src="js/config.js?v=202612012242"></script>
+<script src="js/prova.js?v=202612012242"></script>
+<script src="js/app.js?v=202612012242"></script>
+<script src="js/lista.js?v=202612012242"></script>
 </body>
 </html>
