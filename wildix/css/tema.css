@@ -259,3 +259,5 @@ table.list.mo .inp.n{width:54px}
 .lm-man{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;margin:4px 0 6px;background:var(--surface-2);border-radius:10px}
 .lm-man[hidden]{display:none}
 .lm-foot .sp{margin-left:auto}
+.lm-portali{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lm-portali .inp{flex:1 1 200px;min-width:180px}

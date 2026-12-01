@@ -9,7 +9,7 @@
    ====================================================================== */
 (function(){
   "use strict";
-  const {S, $, uid, num, eur, n2, inN, esc, toast, markDirty, renderRighe, update, ricalcolaPrezzo} = window.WX;
+  const {S, $, $$, uid, num, eur, n2, inN, esc, toast, markDirty, renderRighe, update, ricalcolaPrezzo} = window.WX;
   const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/";
   const STOP = new Set("di da del della dei delle con per e in a il la lo le i gli un una uno n nr pz pezzi x mm cm mt m metri tipo comprensivi comprensivo".split(" "));
   const L = () => { const P = S.offer.parametri; if (!Array.isArray(P.lista)) P.lista = []; return P.lista; };
@@ -194,6 +194,11 @@
       </div>`;
   }
 
+  $$(".lm-portali [data-portale]").forEach(b => b.addEventListener("click", () => {
+    const q = chiave($("#lmQ").value) || ""; if (!q) return toast("Scrivi cosa cercare");
+    window.open(PORTALI[+b.dataset.portale].url(q), "_blank", "noopener");
+  }));
+  $("#lmQ").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $(".lm-portali [data-portale]").click(); } });
   $("#lmDividi").addEventListener("click", () => {
     const nuove = dividi($("#lmTesto").value);
     if (!nuove.length) return toast("Scrivi la lista del materiale, una voce per riga");
