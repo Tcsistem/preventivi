@@ -19,6 +19,16 @@
   const simil = (a, b) => { const A = parole(a), B = parole(b); if (!A.length || !B.length) return 0; let n = 0;
     A.forEach(w => { if (B.includes(w) || B.some(x => x.length > 3 && w.length > 3 && (x.startsWith(w) || w.startsWith(x)))) n++; });
     return n / Math.sqrt(A.length * B.length); };
+  // ricerca diretta nei portali dei fornitori (si apre in una nuova scheda, con il tuo accesso)
+  const PORTALI = [
+    {nome:"Esprinet", url:q => "https://b2b.esprinet.com/Ricerche/HomeNew/FullText?keyword=" + encodeURIComponent(q)},
+    {nome:"Sonepar", url:q => "https://www.sonepar.it/catalog/it-it/search/" + encodeURIComponent(q)},
+    {nome:"Visiotech", url:q => "https://it.visiotechsecurity.com/it/search?keyword=" + encodeURIComponent(q)},
+  ];
+  const chiave = d => String(d||"").toLowerCase()
+    .replace(/(\d+)\s*unit[àa]/g,"$1U").replace(/profondit[àa]|larghezza|altezza/g," ").replace(/(\d+)\s*mm\b/g,"$1")
+    .replace(/cat\.?\s*(5e|6a|6|7)/g,"cat$1").replace(/\b(da|di|del|della|dei|delle|con|per|comprensiv[io]|tipo|dati|lan|n\.?|nr\.?)\b/g," ")
+    .replace(/\s+/g," ").trim().slice(0,60);
   const giac = p => p.giacenza === undefined || p.giacenza === null || p.giacenza === "" ? null : num(p.giacenza);
 
   // ------------------------------------------------------------ testo -> voci
@@ -144,7 +154,7 @@
     const lista = L(), box = $("#lmVoci");
     if (!lista.length){ box.innerHTML = ""; return; }
     const daIns = lista.filter(v => !v.inserita && v.scelta >= 0).length;
-    box.innerHTML = `<div class="lm-list">${lista.map((v, i) => {
+    box.innerHTML = `<datalist id="lmFornList">${["Esprinet","Sonepar","Visiotech"].map(f=>`<option value="${f}">`).join("")}</datalist><div class="lm-list">${lista.map((v, i) => {
       const props = v.proposte.map((p, j) => {
         const g = giac(p), gTxt = g === null ? "giacenza ?" : g > 0 ? `${n2(g)} disp.` : "esaurito";
         const best = j === migliore(v);
@@ -164,11 +174,23 @@
           <span class="lm-tot">${v.inserita?`<i class="chip good">inserita</i>`:tot}</span>
           <button class="btn sm ghost danger" data-x="via" type="button" title="Togli la voce">✕</button>
         </div>
-        ${props || `<div class="hint lm-vuoto">Nessuna proposta ancora: chiedi a Claude di cercarla nei portali, carica il PDF del fornitore o aggiungila nei Materiali.</div>`}
+        ${v.inserita ? "" : `<div class="lm-cerca"><span>Cerca:</span>${PORTALI.map(P => `<a class="btn sm" href="${esc(P.url(chiave(v.descr)))}" target="_blank" rel="noopener">${P.nome} ↗</a>`).join("")}
+          <button class="btn sm ghost" data-x="man" type="button">+ Proposta a mano</button></div>
+          <div class="lm-man" hidden>
+            <input class="inp" data-m="fornitore" placeholder="Fornitore" list="lmFornList" style="width:120px">
+            <input class="inp" data-m="codice" placeholder="Codice" style="width:130px">
+            <input class="inp" data-m="descr" placeholder="Descrizione" style="flex:1;min-width:160px">
+            <input class="inp n" data-m="prezzo" placeholder="Prezzo" inputmode="decimal" style="width:80px">
+            <input class="inp n" data-m="giacenza" placeholder="Giac." inputmode="decimal" style="width:64px">
+            <input class="inp" data-m="url" placeholder="Link (facoltativo)" style="width:160px">
+            <button class="btn sm primary" data-x="manok" type="button">Aggiungi</button>
+          </div>`}
+        ${props || `<div class="hint lm-vuoto">Nessuna proposta ancora: apri un portale qui sopra e aggiungi la proposta a mano, carica il PDF del fornitore o premi “Fai cercare a Claude”.</div>`}
       </div>`;}).join("")}</div>
       <div class="row lm-foot">
         <span class="hint">${lista.length} voci · ${lista.filter(v=>v.proposte.length).length} con proposte · ${lista.filter(v=>v.inserita).length} inserite</span>
-        <button class="btn primary sp" id="lmIns" type="button"${daIns?"":" disabled"}>Inserisci nell'offerta (${daIns})</button>
+        <button class="btn sp" id="lmClaude" type="button" title="Copia la richiesta e apre Claude: incollala e invia">🤖 Fai cercare a Claude</button>
+        <button class="btn primary" id="lmIns" type="button"${daIns?"":" disabled"}>Inserisci nell'offerta (${daIns})</button>
       </div>`;
   }
 
@@ -192,6 +214,23 @@
   $("#lmVoci").addEventListener("focusout", e => { if (e.target.dataset.k === "qta") render(); });
   $("#lmVoci").addEventListener("click", e => {
     if (e.target.id === "lmIns") return inserisci();
+    if (e.target.id === "lmClaude"){
+      const da = L().filter(v => !v.inserita).map(v => `- ${n2(v.qta)} × ${v.descr}`).join("\n");
+      const txt = `Componi l'offerta ${S.offer.numero || ""}: cerca su Esprinet, Sonepar e Visiotech queste voci e carica le proposte nella Lista materiali del gestionale (più conveniente in giacenza).\n${da}`;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Richiesta copiata: incollala nella chat di Claude"), () => prompt("Copia questo testo e incollalo nella chat di Claude:", txt));
+      window.open("https://claude.ai/", "_blank", "noopener");
+      return;
+    }
+    const mx = e.target.closest("[data-x=man],[data-x=manok]");
+    if (mx){
+      const box = mx.closest(".lm-v"), f = box.querySelector(".lm-man");
+      if (mx.dataset.x === "man"){ f.hidden = !f.hidden; if (!f.hidden){ const d = f.querySelector('[data-m="descr"]'); if (!d.value) d.value = L()[+box.dataset.i].descr; f.querySelector('[data-m="fornitore"]').focus(); } return; }
+      const val = k => f.querySelector(`[data-m="${k}"]`).value.trim();
+      if (!(num(val("prezzo")) > 0)) return toast("Scrivi almeno il prezzo");
+      const g = val("giacenza");
+      aggiungiProposte(L()[+box.dataset.i], [{fornitore:val("fornitore") || "Fornitore", codice:val("codice"), descr:val("descr"), prezzo:num(val("prezzo")), giacenza: g === "" ? "" : num(g), url:val("url")}]);
+      render(); markDirty(); return;
+    }
     const b = e.target.closest("[data-x=via]"); if (!b) return;
     L().splice(+b.closest(".lm-v").dataset.i, 1); render(); markDirty();
   });
