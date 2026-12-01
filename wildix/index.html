@@ -6,9 +6,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612012315">
-<link rel="stylesheet" href="css/wx.css?v=202612012315">
-<link rel="stylesheet" href="css/tema.css?v=202612012315">
+<link rel="stylesheet" href="../css/app.css?v=202612012326">
+<link rel="stylesheet" href="css/wx.css?v=202612012326">
+<link rel="stylesheet" href="css/tema.css?v=202612012326">
 </head>
 <body>
 
@@ -109,6 +109,9 @@
           </label>
           <label class="f">Redatto da<input id="oRedatto"></label>
           <label class="f span3">Oggetto<input id="oOggetto" placeholder="Es. Centralino Wildix in cloud con 10 utenti e telefoni in noleggio"></label>
+          <label class="f span4">Descrizione dell'offerta (in stampa sotto l'oggetto, facoltativa)
+            <textarea id="oIntro" rows="3" placeholder="Es. Fornitura e posa in opera di armadio rack 42U con cablaggio strutturato cat.6, certificazione dei punti rete e dichiarazione di conformità."></textarea>
+          </label>
         </div>
       </div>
 
@@ -135,7 +138,8 @@
         <div class="row addrow">
           <button class="btn" id="bRigaLibera" type="button">+ Riga libera (anche non Wildix)</button>
           <button class="btn" id="bSezione" type="button">+ Titolo di sezione</button>
-          <span class="hint">Le righe libere servono per hardware di altri marchi, servizi, installazione, connettività…</span>
+          <button class="btn" id="bTesto" type="button">+ Testo libero</button>
+          <span class="hint">Righe libere: hardware di altri marchi, servizi, installazione… Testo libero: un paragrafo che va in stampa in quel punto, senza prezzo.</span>
         </div>
       </div>
 
@@ -428,10 +432,10 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612012315"></script>
-<script src="js/prova.js?v=202612012315"></script>
-<script src="js/app.js?v=202612012315"></script>
-<script src="js/mano.js?v=202612012315"></script>
-<script src="js/lista.js?v=202612012315"></script>
+<script src="js/config.js?v=202612012326"></script>
+<script src="js/prova.js?v=202612012326"></script>
+<script src="js/app.js?v=202612012326"></script>
+<script src="js/mano.js?v=202612012326"></script>
+<script src="js/lista.js?v=202612012326"></script>
 </body>
 </html>

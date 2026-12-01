@@ -162,7 +162,7 @@ const haListino = r => num(r.listino) > 0;
 // modo della %: "sc" = sconto sul listino End User, "ric" = ricarico sul mio costo (Gold)
 const modoDi = r => (r.modo === "ric" || !haListino(r)) ? "ric" : (r.modo === "sc" ? "sc" : "sc");
 function ricalcolaPrezzo(r){
-  if (r.tipo === "sez") return;
+  if (r.tipo === "sez" || r.tipo === "nota") return;
   const p = num(r.perc);
   r.prezzo = modoDi(r) === "sc" ? r2(num(r.listino) * (1 - p/100)) : r2(num(r.costo) * (1 + p/100));
 }
@@ -181,7 +181,7 @@ function modoSel(r){
 function calc(o){
   const per = {}; PERIODI.forEach(([p]) => per[p] = {ricavo:0, costo:0, interni:0});
   const rows = o.righe.map(r => {
-    if (r.tipo === "sez") return {sez:true};
+    if (r.tipo === "sez" || r.tipo === "nota") return {sez:true};
     const qta = num(r.qta), costo = num(r.costo), prezzo = num(r.prezzo), p = r.periodo||"";
     const tot = prezzo*qta, cTot = costo*qta;
     per[p].ricavo += tot; per[p].costo += cTot;
@@ -249,6 +249,7 @@ function loadOfferIntoForm(){
   for (const id in HDR) $("#"+id).value = o[HDR[id]] ?? "";
   for (const id in COND) $("#"+id).value = o.condizioni[COND[id]] ?? "";
   for (const id in PSTAMPA) $("#"+id).checked = !!o.parametri[PSTAMPA[id]];
+  $("#oIntro").value = o.parametri.intro || "";
   $("#gSconto").value = inN(o.parametri.sconto); $("#gRicarico").value = inN(o.parametri.ricarico);
   renderRighe(); renderCosti(); update(); ficInfo(); richInfo();
   if (window.WX) window.WX.onLoad.forEach(f => { try{ f(); }catch(e){ console.error(e); } });
@@ -282,6 +283,7 @@ const perSel = (v, k="periodo") => `<select data-k="${k}">${PERIODI.map(([p,l])=
 function rigaHtml(r, i){
   const act = `<div class="acts"><button class="btn sm ghost" data-a="su" title="Sposta su" type="button">↑</button><button class="btn sm ghost" data-a="giu" title="Sposta giù" type="button">↓</button><button class="btn sm ghost danger" data-a="via" title="Elimina riga" type="button">✕</button>${r.tipo==="libera"?`<button class="btn sm ghost" data-a="salva" title="Salva nei Materiali" type="button">💾</button>`:""}</div>`;
   if (r.tipo === "sez") return `<tr class="sez${S.sezChiuse && S.sezChiuse.has(r.id)?" chiusa":""}" data-i="${i}"><td class="idx"><button class="sztg" type="button" data-sz="${esc(r.id)}" title="Riduci / espandi la sezione" aria-expanded="${!(S.sezChiuse && S.sezChiuse.has(r.id))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>§</button>${act}</td><td class="in" colspan="10"><input data-k="descr" value="${esc(r.descr)}" placeholder="Titolo di sezione (es. Telefoni e accessori)"></td></tr>`;
+  if (r.tipo === "nota") return `<tr class="nota" data-i="${i}"><td class="idx">¶${act}</td><td class="in" colspan="10"><textarea data-k="descr" rows="3" placeholder="Testo libero che compare in stampa in questo punto dell'offerta (descrizione del lavoro, premessa, specifiche…)">${esc(r.descr)}</textarea></td></tr>`;
   const tiers = r.tipo==="art" ? (S.byCode.get(r.fonte+"|"+r.codice)||[]).length : 0;
   const cod = r.tipo === "art"
     ? `<td class="cod"><span class="tag ${esc(r.fonte)}">${r.fonte==="PERSONALE"?"MAT":esc(r.fonte)}</span>${esc(r.codice)}${r.fascia ? `<br><span class="fascia" title="${tiers>1?"Fascia scelta in automatico dalla quantità":""}">${r.fonte==="CLASSOUND"?"":"fascia "}${esc(r.fascia)}</span>` : ""}</td>`
@@ -403,18 +405,21 @@ $("#bRigaLibera").addEventListener("click", () => {
   S.offer.righe.push(r); renderRighe(); update(); markDirty();
   const tr = $(`#tbRighe tr[data-i="${S.offer.righe.length-1}"]`); tr && $('[data-k="descr"]', tr).focus();
 });
+$("#bTesto").addEventListener("click", () => { S.offer.righe.push({id:uid(), tipo:"nota", descr:""}); renderRighe(); markDirty();
+  const tr = $(`#tbRighe tr[data-i="${S.offer.righe.length-1}"]`); tr && $("textarea", tr).focus(); });
 $("#bSezione").addEventListener("click", () => { S.offer.righe.push({id:uid(), tipo:"sez", descr:""}); renderRighe(); markDirty();
   const tr = $(`#tbRighe tr[data-i="${S.offer.righe.length-1}"]`); tr && $("input", tr).focus(); });
+$("#oIntro").addEventListener("input", e => { S.offer.parametri.intro = e.target.value; markDirty(); });
 $("#gSconto").addEventListener("input", e => { S.offer.parametri.sconto = num(e.target.value); markDirty(); });
 $("#gRicarico").addEventListener("input", e => { S.offer.parametri.ricarico = num(e.target.value); markDirty(); });
 $("#bApplSconto").addEventListener("click", () => {
   const sc = num($("#gSconto").value); let n = 0;
-  S.offer.righe.forEach(r => { if (r.tipo !== "sez" && haListino(r) && r.fonte !== "PERSONALE"){ r.modo = "sc"; r.perc = sc; ricalcolaPrezzo(r); n++; } });
+  S.offer.righe.forEach(r => { if (r.tipo !== "sez" && r.tipo !== "nota" && haListino(r) && r.fonte !== "PERSONALE"){ r.modo = "sc"; r.perc = sc; ricalcolaPrezzo(r); n++; } });
   renderRighe(); update(); markDirty(); toast(`Sconto ${n2(sc)}% applicato a ${n} righe`);
 });
 $("#bApplRic").addEventListener("click", () => {
   const ric = num($("#gRicarico").value); let n = 0;
-  S.offer.righe.forEach(r => { if (r.tipo !== "sez" && num(r.costo) > 0){ r.modo = "ric"; r.perc = ric; ricalcolaPrezzo(r); n++; } });
+  S.offer.righe.forEach(r => { if (r.tipo !== "sez" && r.tipo !== "nota" && num(r.costo) > 0){ r.modo = "ric"; r.perc = ric; ricalcolaPrezzo(r); n++; } });
   renderRighe(); update(); markDirty(); toast(`Prezzi = costo + ${n2(ric)}% su ${n} righe`);
 });
 
@@ -859,19 +864,23 @@ function paperHtml(o){
   // righe raggruppate per periodicità: prima la una tantum, poi i canoni; ogni gruppo chiude con il suo totale.
   // I titoli di sezione restano davanti alle righe che seguono, dentro ciascun gruppo.
   const gruppi = {}; PERIODI.forEach(([p]) => gruppi[p] = []);
-  let sez = "";
+  let sez = "", note = [], ultimoG = null;
   o.righe.forEach((r,i) => { const c = k.rows[i];
     if (r.tipo === "sez"){ sez = r.descr || ""; return; }
-    if (c.filled) gruppi[c.p].push({r, c, sez});
+    if (r.tipo === "nota"){ if (String(r.descr||"").trim()) note.push(r.descr); return; }
+    if (c.filled){ note.forEach(t => gruppi[c.p].push({nota:t, sez})); note = []; gruppi[c.p].push({r, c, sez}); ultimoG = c.p; }
   });
-  const usati = PERIODI.filter(([p]) => gruppi[p].length);
+  if (note.length && ultimoG !== null){ note.forEach(t => gruppi[ultimoG].push({nota:t, sez})); note = []; }
+  const noteFuori = note;
+  const usati = PERIODI.filter(([p]) => gruppi[p].some(x => !x.nota && x.r));
   // il prezzo unitario si stampa solo sulle righe una tantum, mai su quelle a canone
   const unit = P.unit && gruppi[""].length > 0;
   const cols = (P.codici?1:0) + 1 + 1 + (unit?1:0) + 1;
   const body = usati.map(([p]) => {
     let ultima = null;
-    const righe = gruppi[p].map(({r, c, sez}) => {
+    const righe = gruppi[p].map(({r, c, sez, nota}) => {
       const tit = sez && sez !== ultima ? `<tr class="sez"><td colspan="${cols}">${esc(sez)}</td></tr>` : ""; ultima = sez;
+      if (nota !== undefined) return tit + `<tr class="nota"><td colspan="${cols}">${esc(nota).replace(/\n/g,"<br>")}</td></tr>`;
       const en = P.en && r.descrEn && r.descrEn !== r.descr ? `<span class="en">${esc(r.descrEn)}</span>` : "";
       return tit + `<tr>${P.codici?`<td>${esc(r.codice)}</td>`:""}<td>${esc(r.descr).replace(/\n/g,"<br>")}${en}</td><td class="c">${n2(c.qta)}</td>
         ${unit?`<td class="r">${p===""?fmtI.format(c.prezzo)+" €":""}</td>`:""}<td class="r">${p===""?eur(c.tot):""}</td></tr>`;
@@ -882,9 +891,12 @@ function paperHtml(o){
   const c = o.condizioni, canoni = k.per["1m"].ricavo || k.per["1y"].ricavo || k.per["5y"].ricavo;
   const cond = [["Validità offerta", c.validita ? fmtDate(addDays(o.data, c.validita)) : ""], ["Pagamento", c.pagamento], ["Consegna / attivazione", c.consegna],
     canoni ? ["Durata contratto canoni", c.durata] : null, ["Garanzia", c.garanzia], ["IVA", c.iva]].filter(x => x && x[1]);
+  const intro = String(P.intro || "").trim();
   return `<div class="paper">${testata(az)}${testataOfferta(o, "OFFERTA")}
+    ${intro ? `<div class="intro">${esc(intro).replace(/\n/g,"<br>")}</div>` : ""}
     <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th><th>Q.tà</th>${unit?"<th>Prezzo unit.</th>":""}<th>Totale</th></tr></thead>
-    <tbody>${body || `<tr><td colspan="${cols}" class="c">Nessuna riga compilata</td></tr>`}</tbody></table>
+    <tbody>${body || (noteFuori.length ? "" : `<tr><td colspan="${cols}" class="c">Nessuna riga compilata</td></tr>`)}</tbody></table>
+    ${noteFuori.map(t => `<div class="intro">${esc(t).replace(/\n/g,"<br>")}</div>`).join("")}
     ${cond.length ? `<h3 style="margin:18px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.05em">Condizioni di fornitura</h3><table class="cond">${cond.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table>` : ""}
     ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
     <p style="margin:12px 0 0">${az.tel ? `Per qualsiasi chiarimento: <b>${esc(az.tel)}</b><br>` : ""}Grazie per averci scelto!</p>
@@ -894,6 +906,7 @@ function paperInterno(o){
   const k = calc(o), az = S.settings.azienda;
   const body = o.righe.map((r,i) => { const c = k.rows[i];
     if (r.tipo === "sez") return r.descr ? `<tr class="sez"><td colspan="8">${esc(r.descr)}</td></tr>` : "";
+    if (r.tipo === "nota") return r.descr ? `<tr><td colspan="8"><i>${esc(r.descr)}</i></td></tr>` : "";
     if (!c.filled) return "";
     return `<tr><td>${esc(r.codice)}${r.fascia?`<br><small>${esc(r.fascia)}</small>`:""}</td><td>${esc(r.descr)}</td><td class="c">${PER_LAB[c.p]}</td><td class="c">${n2(c.qta)}</td>
       <td class="r g">${fmtI.format(c.costo)} €</td><td class="r">${fmtI.format(c.prezzo)} €</td><td class="r g">${eur(c.cTot)}</td><td class="r">${eur(c.tot)}</td><td class="r"><b>${eur(c.marg)}</b></td></tr>`; }).join("");
@@ -1238,7 +1251,7 @@ function ficInfo(){
 }
 $("#bFic").addEventListener("click", () => {
   const o = S.offer, k = calc(o);
-  const n = o.righe.filter((r,i) => r.tipo !== "sez" && k.rows[i].filled && num(r.qta)).length;
+  const n = o.righe.filter((r,i) => r.tipo !== "sez" && r.tipo !== "nota" && k.rows[i].filled && num(r.qta)).length;
   if (!n) return toast("L'offerta non ha righe");
   if (!String(o.cliente).trim()) return toast("Manca il cliente");
   const imp = k.per[""].ricavo + k.per["1m"].ricavo + k.per["1y"].ricavo + k.per["5y"].ricavo;

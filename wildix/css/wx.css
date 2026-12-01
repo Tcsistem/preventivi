@@ -144,3 +144,8 @@ a.sez.ext{text-decoration:none;display:inline-flex;align-items:center}
 .home-link:hover{border-color:var(--accent)}
 .home-link .ico{font-size:26px}.home-link span:nth-child(2){flex:1;display:flex;flex-direction:column}
 .home-link b{font-family:var(--f-head);font-size:17px}.home-link small{color:var(--muted);font-size:13px}
+/* testo libero nell'offerta */
+.paper .intro{margin:6px 0 12px;line-height:1.5;white-space:normal}
+.paper table.pr tr.nota td{font-weight:400;padding:6px 8px;line-height:1.45;color:#222}
+table.righe.wx tr.nota td{background:var(--surface-2)!important}
+table.righe.wx tr.nota textarea{width:100%;min-height:58px}
