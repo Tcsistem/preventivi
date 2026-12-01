@@ -241,3 +241,16 @@ tr.nascosta{display:none}
 .lm-vuoto{padding:4px 8px}
 .lm-foot{margin-top:12px;justify-content:space-between}
 @media (max-width:760px){.lm-p{grid-template-columns:18px minmax(0,1fr) auto;}.lm-p .lm-f{grid-column:2}.lm-p .lm-d{grid-column:2/4}.lm-p a{display:none}}
+
+/* ---------- manodopera ---------- */
+table.list.mo td{padding:8px 6px;vertical-align:top}
+table.list.mo .inp{width:100%}
+table.list.mo .inp.n{width:60px;text-align:right;padding-left:6px;padding-right:6px}
+table.list.mo .mini{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:5px}
+table.list.mo th.int,table.list.mo td.int{background:var(--warn-soft)}
+table.list.mo td[data-o]{padding-top:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.list.mo .mo-act{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+table.list.mo .mo-act .mini{margin:0 auto 0 0}
+table.list.mo th{padding:8px 4px;letter-spacing:.03em}
+table.list.mo td{padding:8px 4px}
+table.list.mo .inp.n{width:54px}

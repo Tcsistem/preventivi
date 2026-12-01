@@ -6,9 +6,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612012242">
-<link rel="stylesheet" href="css/wx.css?v=202612012242">
-<link rel="stylesheet" href="css/tema.css?v=202612012242">
+<link rel="stylesheet" href="../css/app.css?v=202612012315">
+<link rel="stylesheet" href="css/wx.css?v=202612012315">
+<link rel="stylesheet" href="css/tema.css?v=202612012315">
 </head>
 <body>
 
@@ -185,6 +185,15 @@
           </table>
         </div>
         <p class="hint" style="margin:8px 0 0">Costo a me = prezzo Gold. Listino = prezzo End User. Sotto la % scegli riga per riga <b>sconto</b> (prezzo = listino − %) o <b>ricarico</b> (prezzo = costo a me + %). Puoi anche scrivere direttamente il prezzo. Le colonne in giallo non vanno in stampa.</p>
+      </div>
+
+      <div class="card" id="moCard">
+        <div class="card-h">
+          <h2>Manodopera</h2>
+          <span class="hint">persone × giorni × ore × €/ora → in offerta va solo il totale</span>
+          <div class="sp row"><button class="btn" id="moAdd" type="button">+ Lavorazione</button></div>
+        </div>
+        <div id="moList"></div>
       </div>
 
       <div class="card int-card">
@@ -419,9 +428,10 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612012242"></script>
-<script src="js/prova.js?v=202612012242"></script>
-<script src="js/app.js?v=202612012242"></script>
-<script src="js/lista.js?v=202612012242"></script>
+<script src="js/config.js?v=202612012315"></script>
+<script src="js/prova.js?v=202612012315"></script>
+<script src="js/app.js?v=202612012315"></script>
+<script src="js/mano.js?v=202612012315"></script>
+<script src="js/lista.js?v=202612012315"></script>
 </body>
 </html>
