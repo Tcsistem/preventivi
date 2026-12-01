@@ -30,15 +30,15 @@ h1,h2,h3{font-family:var(--f-head);letter-spacing:-.015em}
 .brand h1{font-family:"Barlow Condensed",var(--f-head);font-size:21px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;line-height:1.05}
 .brand h1 b{color:var(--accent);display:block;font-size:22px}
 .sezioni{order:1;display:flex;flex-direction:column;gap:3px;margin:0}
-.sez{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 12px;
+.sezioni .sez{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 12px;
   font-family:var(--f-ui);font-size:14.5px;font-weight:550;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
-.sez:hover{background:var(--surface-2);color:var(--ink)}
-.sez .ic{width:19px;height:19px;flex:none}
-.sez[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-dark);font-weight:650}
-.sez[aria-pressed="true"] .ic{stroke:var(--accent)}
-.sez .badge{margin-left:auto;background:var(--danger);color:#fff}
-.sez[aria-pressed="true"] .badge{background:var(--danger);color:#fff}
-.sez[data-sez="impostazioni"]{margin-left:0}
+.sezioni .sez:hover{background:var(--surface-2);color:var(--ink)}
+.sezioni .sez .ic{width:19px;height:19px;flex:none}
+.sezioni .sez[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-dark);font-weight:650}
+.sezioni .sez[aria-pressed="true"] .ic{stroke:var(--accent)}
+.sezioni .sez .badge{margin-left:auto;background:var(--danger);color:#fff}
+.sezioni .sez[aria-pressed="true"] .badge{background:var(--danger);color:#fff}
+.sezioni .sez[data-sez="impostazioni"]{margin-left:0}
 .status{order:2;margin:auto 0 0;padding:12px 8px 4px;border-top:1px solid var(--line);font-size:12px}
 .user{order:3;display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:12.5px}
 .ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -55,8 +55,8 @@ h1,h2,h3{font-family:var(--f-head);letter-spacing:-.015em}
   .status{display:none}
   .user{order:1;margin-left:auto;padding:0}.user > span{display:none}
   .sezioni{order:2;flex-direction:row;overflow-x:auto;width:100%;gap:4px;padding-bottom:2px;scrollbar-width:none}
-  .sez{width:auto;white-space:nowrap;padding:8px 11px;font-size:13.5px}
-  .sez[data-sez="home"] span{display:none}
+  .sezioni .sez{width:auto;white-space:nowrap;padding:8px 11px;font-size:13.5px}
+  .sezioni .sez[data-sez="home"] span{display:none}
 }
 
 /* sottosezioni: pillole in cima al contenuto */
@@ -165,3 +165,53 @@ table.righe.wx tr.sez td{background:var(--accent-soft)!important}
 .conti h3{font-family:var(--f-ui);font-size:12px;letter-spacing:.06em;font-weight:700}
 @media (max-width:979px){.sezioni{flex-wrap:nowrap}.card-h .row .inp.search{width:100%}}
 #rapList .list td:first-child,#rapList .list td:nth-child(2){white-space:nowrap}
+
+/* ---------- menu laterale riducibile ---------- */
+.side-tg{display:none}
+@media (min-width:980px){
+  body{transition:padding-left .2s}
+  .bar{transition:width .2s}
+  .side-tg{display:grid;place-items:center;position:fixed;top:22px;left:calc(var(--side) - 13px);width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;z-index:16;box-shadow:var(--sh);padding:0;transition:left .2s}
+  .side-tg:hover{color:var(--accent);border-color:var(--accent)}
+  .side-tg .ic{width:15px;height:15px;transition:transform .2s}
+  body.mini{--side:72px}
+  body.mini .side-tg .ic{transform:rotate(180deg)}
+  body.mini .bar{padding:18px 10px 14px;overflow-x:hidden}
+  body.mini .brand{justify-content:center;padding:4px 0 14px}
+  body.mini .brand h1,body.mini .sezioni .sez span:not(.badge),body.mini .status,body.mini .user{display:none}
+  body.mini .sezioni .sez{justify-content:center;padding:11px 0;position:relative}
+  body.mini .sezioni .sez .badge{position:absolute;top:3px;right:6px;margin:0}
+}
+/* ---------- offerta: colonna centrale stabile ---------- */
+#v-offerta .work{transition:grid-template-columns .2s}
+#v-offerta .work > div{min-width:0}
+#v-offerta .work.qchiuso{grid-template-columns:minmax(0,1fr) 46px}
+.side{position:sticky;top:18px}
+.conti-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.conti-h h3{margin:0}
+.qmini{display:flex;flex-direction:column;align-items:center;gap:10px;width:46px;padding:12px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--sh);cursor:pointer;color:var(--muted);font:inherit}
+.qmini:hover{border-color:var(--accent);color:var(--accent)}
+.qmini span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.qmini b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.qmini .ic{width:16px;height:16px}
+.qmini[hidden],#qCard[hidden]{display:none}
+@media (max-width:1100px){#v-offerta .work.qchiuso{grid-template-columns:minmax(0,1fr)}.qmini{flex-direction:row;width:100%;justify-content:center;padding:10px}.qmini span,.qmini b{writing-mode:horizontal-tb;transform:none}.side{position:static}}
+/* tabella righe: scorre solo dentro il suo riquadro, mai la pagina */
+table.righe.wx{min-width:900px}
+table.righe.wx td.in textarea{min-width:150px}
+/* ---------- riquadri riducibili ---------- */
+.card-h .cardtg{border:0;background:none;padding:2px;margin:0 2px 0 -4px;cursor:pointer;color:var(--muted);display:grid;place-items:center;border-radius:6px}
+.card-h .cardtg:hover{color:var(--accent);background:var(--surface-2)}
+.card-h .cardtg .ic{width:18px;height:18px;transition:transform .2s}
+.card.chiusa .card-h .cardtg .ic{transform:rotate(-90deg)}
+.card.chiusa .card-h{margin-bottom:0}
+.card.chiusa > .card-b{display:none}
+.card-h h2{cursor:pointer;user-select:none}
+.card.chiusa .card-h .sp,.card.chiusa .card-h .hint{display:none}
+/* sezioni dell'offerta riducibili */
+table.righe.wx tr.sez td.idx{white-space:nowrap}
+.sztg{border:0;background:none;cursor:pointer;color:var(--navy);padding:0 4px 0 0;font:inherit;font-weight:700}
+.sztg .ic{width:15px;height:15px;vertical-align:-2px;transition:transform .2s}
+tr.sez.chiusa .sztg .ic{transform:rotate(-90deg)}
+tr.sez .sznum{font-size:11px;color:var(--muted);font-weight:600;margin-left:6px;white-space:nowrap}
+tr.nascosta{display:none}

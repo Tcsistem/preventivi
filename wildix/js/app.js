@@ -280,7 +280,7 @@ function fillDatalists(){
 const perSel = (v, k="periodo") => `<select data-k="${k}">${PERIODI.map(([p,l])=>`<option value="${p}"${(v||"")===p?" selected":""}>${l}</option>`).join("")}</select>`;
 function rigaHtml(r, i){
   const act = `<div class="acts"><button class="btn sm ghost" data-a="su" title="Sposta su" type="button">↑</button><button class="btn sm ghost" data-a="giu" title="Sposta giù" type="button">↓</button><button class="btn sm ghost danger" data-a="via" title="Elimina riga" type="button">✕</button>${r.tipo==="libera"?`<button class="btn sm ghost" data-a="salva" title="Salva nei Materiali" type="button">💾</button>`:""}</div>`;
-  if (r.tipo === "sez") return `<tr class="sez" data-i="${i}"><td class="idx">§${act}</td><td class="in" colspan="10"><input data-k="descr" value="${esc(r.descr)}" placeholder="Titolo di sezione (es. Telefoni e accessori)"></td></tr>`;
+  if (r.tipo === "sez") return `<tr class="sez${S.sezChiuse && S.sezChiuse.has(r.id)?" chiusa":""}" data-i="${i}"><td class="idx"><button class="sztg" type="button" data-sz="${esc(r.id)}" title="Riduci / espandi la sezione" aria-expanded="${!(S.sezChiuse && S.sezChiuse.has(r.id))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>§</button>${act}</td><td class="in" colspan="10"><input data-k="descr" value="${esc(r.descr)}" placeholder="Titolo di sezione (es. Telefoni e accessori)"></td></tr>`;
   const tiers = r.tipo==="art" ? (S.byCode.get(r.fonte+"|"+r.codice)||[]).length : 0;
   const cod = r.tipo === "art"
     ? `<td class="cod"><span class="tag ${esc(r.fonte)}">${r.fonte==="PERSONALE"?"MAT":esc(r.fonte)}</span>${esc(r.codice)}${r.fascia ? `<br><span class="fascia" title="${tiers>1?"Fascia scelta in automatico dalla quantità":""}">${r.fonte==="CLASSOUND"?"":"fascia "}${esc(r.fascia)}</span>` : ""}</td>`
@@ -295,10 +295,59 @@ function rigaHtml(r, i){
     <td class="in"><input class="n w80" data-k="prezzo" inputmode="decimal" value="${esc(inN(r.prezzo))}"></td>
     <td class="c tot" data-o="tot"></td><td class="c int" data-o="marg"></td></tr>`;
 }
+S.sezChiuse = new Set();
 function renderRighe(){
   const tb = $("#tbRighe");
   tb.innerHTML = S.offer.righe.length ? S.offer.righe.map(rigaHtml).join("") : `<tr><td colspan="11"><div class="empty"><b>Nessuna riga</b>Cerca un articolo qui sopra e premi “+ Aggiungi”, oppure aggiungi una riga libera.</div></td></tr>`;
+  applicaSezioni();
 }
+// sezioni dell'offerta riducibili: le righe sotto un titolo chiuso si nascondono (solo a video, non in stampa)
+function applicaSezioni(){
+  let chiusa = false, tit = null, n = 0;
+  const fine = () => { if (tit){ const sp = tit.querySelector(".sznum") || tit.querySelector("td.in").appendChild(Object.assign(document.createElement("span"), {className:"sznum"})); sp.textContent = chiusa ? `${n} ${n===1?"riga nascosta":"righe nascoste"}` : ""; } };
+  $$("#tbRighe tr[data-i]").forEach(tr => {
+    const r = S.offer.righe[+tr.dataset.i];
+    if (r && r.tipo === "sez"){ fine(); tit = tr; n = 0; chiusa = S.sezChiuse.has(r.id); tr.classList.toggle("chiusa", chiusa); return; }
+    tr.classList.toggle("nascosta", chiusa); if (chiusa) n++;
+  });
+  fine();
+}
+$("#tbRighe").addEventListener("click", e => {
+  const b = e.target.closest("[data-sz]"); if (!b) return;
+  e.stopPropagation(); const id = b.dataset.sz;
+  S.sezChiuse.has(id) ? S.sezChiuse.delete(id) : S.sezChiuse.add(id);
+  b.setAttribute("aria-expanded", String(!S.sezChiuse.has(id))); applicaSezioni();
+}, true);
+
+/* ---------------------------------------------------------------- layout: menu, quadro e riquadri riducibili */
+(function(){
+  const tg = $("#bSideTg");
+  const setMini = (m) => { document.body.classList.toggle("mini", m); tg.setAttribute("aria-expanded", String(!m)); tg.setAttribute("aria-label", m ? "Espandi il menu" : "Riduci il menu"); lsSet("wx_menu_mini", m); };
+  setMini(!!lsGet("wx_menu_mini", false));
+  tg.addEventListener("click", () => setMini(!document.body.classList.contains("mini")));
+  // nel menu ridotto il nome della sezione resta come suggerimento
+  $$(".sez").forEach(b => { const t = (b.querySelector("span") || {}).textContent; if (t && !b.title) b.title = t; });
+
+  const work = $("#v-offerta .work");
+  const setQ = (c) => { work.classList.toggle("qchiuso", c); $("#qCard").hidden = c; $("#qMini").hidden = !c; lsSet("wx_quadro_chiuso", c); };
+  setQ(!!lsGet("wx_quadro_chiuso", false));
+  $("#bQChiudi").addEventListener("click", () => setQ(true));
+  $("#qMini").addEventListener("click", () => setQ(false));
+
+  const chiuse = new Set(lsGet("wx_card_chiuse", []));
+  $$("#v-offerta .work > div > .card").forEach((card, i) => {
+    const h = card.querySelector(":scope > .card-h"); if (!h) return;
+    const key = (h.querySelector("h2") || {}).textContent.replace(/\s+/g," ").trim().split(" ").slice(0,2).join(" ") || "c"+i;
+    const body = document.createElement("div"); body.className = "card-b";
+    [...card.children].filter(x => x !== h).forEach(x => body.appendChild(x)); card.appendChild(body);
+    const b = document.createElement("button"); b.type = "button"; b.className = "cardtg"; b.title = "Riduci / espandi";
+    b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`; h.prepend(b);
+    const set = (c) => { card.classList.toggle("chiusa", c); b.setAttribute("aria-expanded", String(!c)); c ? chiuse.add(key) : chiuse.delete(key); lsSet("wx_card_chiuse", [...chiuse]); };
+    set(chiuse.has(key));
+    const toggle = () => set(!card.classList.contains("chiusa"));
+    b.addEventListener("click", toggle); h.querySelector("h2") && h.querySelector("h2").addEventListener("click", toggle);
+  });
+})();
 function aggiornaCelle(){
   const k = calc(S.offer);
   $$("#tbRighe tr[data-i]").forEach(tr => {
@@ -416,6 +465,7 @@ function update(){
     ${misti?`<p class="hint" style="margin:6px 0 0">Canoni con periodi diversi riportati ${vista==="m"?"al mese (annuale ÷ 12, 5 anni ÷ 60)":"all'anno (mensile × 12, 5 anni ÷ 5)"}.</p>`:""}
     <div class="qbox anno"><div class="lab">Primo anno</div>${riga("Valore", k.ricavo1)}${riga("Costi", k.costo1)}<div class="qr"><span>Margine</span><b>${eur(k.marg1)}${pc(k.marg1,k.ricavo1)}</b></div></div>`
   : `<p class="hint">Aggiungi righe per vedere i conti.</p>`;
+  const mt = $("#qMiniTot"); if (mt) mt.textContent = (haUna || haCan) ? [haUna ? eur(U.ricavo) : "", haCan ? eur(C.ricavo) + (vista==="m" ? "/mese" : "/anno") : ""].filter(Boolean).join(" + ") : "";
   return k;
 }
 $("#quadro").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; S.offer.parametri.vista = b.dataset.v; update(); markDirty(); });

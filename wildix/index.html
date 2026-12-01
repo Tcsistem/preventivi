@@ -6,9 +6,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202611281839">
-<link rel="stylesheet" href="css/wx.css?v=202611281839">
-<link rel="stylesheet" href="css/tema.css?v=202611281839">
+<link rel="stylesheet" href="../css/app.css?v=202612012155">
+<link rel="stylesheet" href="css/wx.css?v=202612012155">
+<link rel="stylesheet" href="css/tema.css?v=202612012155">
 </head>
 <body>
 
@@ -39,6 +39,7 @@
 <div class="bar">
   <div class="bar-top">
     <div class="brand"><img src="img/logo-tcsistem.png" alt="" class="blogo"><h1><b>TC Sistem</b> Gestionale</h1></div>
+    <button class="side-tg" id="bSideTg" type="button" title="Riduci / espandi il menu" aria-label="Riduci il menu" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">Caricamento…</span></div>
     <div class="user"><span>Accesso: <b id="userName"></b></span><button class="btn sm" id="bEsci" type="button">Esci</button></div>
   </div>
@@ -117,7 +118,7 @@
           <span class="hint" id="lstInfo"></span>
         </div>
         <div class="row">
-          <input class="inp search" id="qArt" type="search" placeholder="Cerca codice o descrizione (es. UC-PREMIUM, W-AIR, DID-1-IT)" style="flex:1;max-width:none">
+          <input class="inp search" id="qArt" type="search" placeholder="Cerca codice o descrizione (es. UC-PREMIUM, W-AIR, DID-1-IT)" style="flex:1 1 260px;min-width:220px;max-width:none">
           <div class="seg" role="group" aria-label="Listino" id="segLst">
             <button type="button" data-l="" aria-pressed="true">Tutti</button>
             <button type="button" data-l="CAPEX" aria-pressed="false">Capex</button>
@@ -198,8 +199,9 @@
     </div>
 
     <aside class="side">
-      <div class="card conti">
-        <h3>Quadro economico</h3>
+      <button class="qmini" id="qMini" type="button" title="Mostra il quadro economico" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>Quadro economico</span><b id="qMiniTot"></b></button>
+      <div class="card conti" id="qCard">
+        <div class="conti-h"><h3>Quadro economico</h3><button class="btn sm ghost" id="bQChiudi" type="button" title="Nascondi il quadro e allarga l'offerta" aria-label="Nascondi il quadro economico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="m9 6 6 6-6 6"/></svg></button></div>
         <div id="quadro"></div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="bSalva" type="button">Salva</button>
@@ -392,8 +394,8 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202611281839"></script>
-<script src="js/prova.js?v=202611281839"></script>
-<script src="js/app.js?v=202611281839"></script>
+<script src="js/config.js?v=202612012155"></script>
+<script src="js/prova.js?v=202612012155"></script>
+<script src="js/app.js?v=202612012155"></script>
 </body>
 </html>
