@@ -6,9 +6,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612021542">
-<link rel="stylesheet" href="css/wx.css?v=202612021542">
-<link rel="stylesheet" href="css/tema.css?v=202612021542">
+<link rel="stylesheet" href="../css/app.css?v=202612021741">
+<link rel="stylesheet" href="css/wx.css?v=202612021741">
+<link rel="stylesheet" href="css/tema.css?v=202612021741">
 </head>
 <body>
 
@@ -246,6 +246,14 @@
       <button class="qmini" id="qMini" type="button" title="Mostra il quadro economico" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>Quadro economico</span><b id="qMiniTot"></b></button>
       <div class="card conti" id="qCard">
         <div class="conti-h"><h3>Quadro economico</h3><button class="btn sm ghost" id="bQChiudi" type="button" title="Nascondi il quadro e allarga l'offerta" aria-label="Nascondi il quadro economico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="m9 6 6 6-6 6"/></svg></button></div>
+        <div class="qsconto">
+          <label for="qScVal">Sconto al cliente sul totale</label>
+          <div class="row">
+            <input class="inp n" id="qScVal" inputmode="decimal" placeholder="0">
+            <div class="seg" role="group" aria-label="Tipo di sconto"><button type="button" data-sc="%" aria-pressed="true">%</button><button type="button" data-sc="€" aria-pressed="false">€</button></div>
+          </div>
+          <p class="hint" id="qScHint">In % vale su una tantum e canoni; in € solo sull'una tantum. In stampa compare come riga "Sconto".</p>
+        </div>
         <div id="quadro"></div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="bSalva" type="button">Salva</button>
@@ -438,10 +446,10 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612021542"></script>
-<script src="js/prova.js?v=202612021542"></script>
-<script src="js/app.js?v=202612021542"></script>
-<script src="js/mano.js?v=202612021542"></script>
-<script src="js/lista.js?v=202612021542"></script>
+<script src="js/config.js?v=202612021741"></script>
+<script src="js/prova.js?v=202612021741"></script>
+<script src="js/app.js?v=202612021741"></script>
+<script src="js/mano.js?v=202612021741"></script>
+<script src="js/lista.js?v=202612021741"></script>
 </body>
 </html>

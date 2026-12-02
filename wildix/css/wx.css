@@ -149,3 +149,5 @@ a.sez.ext{text-decoration:none;display:inline-flex;align-items:center}
 .paper table.pr tr.nota td{font-weight:400;padding:6px 8px;line-height:1.45;color:#222}
 table.righe.wx tr.nota td{background:var(--surface-2)!important}
 table.righe.wx tr.nota textarea{width:100%;min-height:58px}
+.paper table.pr tr.sub.lordo td,.paper table.pr tr.sub.sconto td{font-weight:500;border-top:0}
+.paper table.pr tr.sub.sconto td{color:#b42318}

@@ -173,6 +173,15 @@ Deno.serve(async (req) => {
           qty: num(r.qta), net_price: r2(num(r.prezzo)), discount: 0, vat: { id: iva.id }, measure: String(r.um || "").slice(0, 10) };
       });
     if (!items.length) return json({ errore: "L'offerta non ha righe da mettere nella proforma." }, 400);
+    // sconto finale dell'offerta: in % come sconto su ogni riga, in € come riga negativa (solo una tantum)
+    const sf = o.parametri?.scontoFin || {}, sv = num(sf.val);
+    if (sv > 0) {
+      if (sf.tipo === "€") {
+        const una = (o.righe || []).filter((r: any) => r.tipo !== "sez" && !r.periodo).reduce((t: number, r: any) => t + num(r.qta) * num(r.prezzo), 0);
+        const s = r2(Math.min(sv, una));
+        if (s > 0) items.push({ code: "", name: "Sconto", qty: 1, net_price: -s, discount: 0, vat: { id: iva.id }, measure: "" });
+      } else items.forEach((it: any) => { it.discount = Math.min(sv, 100); });
+    }
 
     const oggi = new Date().toISOString().slice(0, 10);
     const doc: Record<string, unknown> = {
