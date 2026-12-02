@@ -145,7 +145,7 @@
   });
 
   // ---------------------------------------------------------------- Fred
-  $("#bFred").addEventListener("click", () => vai("fred"));
+  $("#bFred").addEventListener("click", () => { if (window.TC_FRED_URL) window.open(window.TC_FRED_URL, "_blank", "noopener"); });
   function apriFred(){
     const u = window.TC_FRED_URL; if (!u) return vai("elenco");
     $("#fredFuori").href = u; if ($("#fredFrame").src !== u) $("#fredFrame").src = u;
