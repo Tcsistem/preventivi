@@ -97,25 +97,56 @@
     }
     return out.filter(Boolean);
   }
-  // riconosce le righe articolo: [codice] descrizione ... quantità ... prezzi (prende il primo prezzo come unitario)
+  // riconosce le righe articolo dei PDF dei fornitori. Due formati:
+  //  A) [marca] codice descrizione  nr.riga  UM  quantità  prezzo  [sconto]  importo  [iva]   (es. Esprinet, Sonepar)
+  //  B) [codice] descrizione ... quantità UM ... prezzi                                      (formato generico)
+  // le righe di testo senza prezzo subito sotto un articolo ne continuano la descrizione.
   function articoliDaRighe(righe, forn){
     const PZ = /(\d{1,3}(?:\.\d{3})*,\d{2,4}|\d+\.\d{2})(?!\d)/g, arts = [];
+    const UM = "PZ|NR|N|MT|M|CF|CONF|CAD|PC|KG|LT|ML|RT|RL|SC|KT|KIT|BO|CO|PA|PAC";
+    const RA = new RegExp(`^(.*?)\\s(\\d{1,3})\\s(${UM})\\.?\\s+(\\d+(?:[.,]\\d+)?)\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5}|\\d+\\.\\d{2,5})\\b(.*)$`, "i");
+    const STOP = /^-{4,}|totale|imponibile|pagamento|trasporto|spese|pagina|subtotale|pronta consegna|^iva\b|scadenza|coordinate|iban/i;
+    let ultimo = null, pronta = false;
+    const codiceDa = tok => {
+      // marca (2-4 lettere) + codice, oppure solo codice; un codice ha cifre o trattini
+      const isCod = w => w && w.length >= 3 && /^[A-Z0-9][A-Z0-9.\-\/_+]*$/i.test(w) && (/\d/.test(w) || /-/.test(w));
+      if (tok.length > 2 && /^[A-Z]{2,4}$/.test(tok[0]) && isCod(tok[1])) return {marca:tok[0], codice:tok[1], resto:tok.slice(2)};
+      if (isCod(tok[0])) return {marca:"", codice:tok[0], resto:tok.slice(1)};
+      return {marca:"", codice:"", resto:tok};
+    };
     righe.forEach(r => {
-      if (/totale|imponibile|iva\b|pagamento|trasporto|spese|pagina|subtotale/i.test(r)) return;
-      const prezzi = [...r.matchAll(PZ)].map(m => num(m[1]));
-      if (!prezzi.length) return;
+      if (/pronta consegna/i.test(r)) pronta = true;
+      if (STOP.test(r)){ ultimo = null; return; }
+      const m = r.match(RA);
+      if (m){
+        const {marca, codice, resto} = codiceDa(m[1].trim().split(" "));
+        const descr = resto.join(" ").trim();
+        if (parole(descr).length < 1 && !codice){ ultimo = null; return; }
+        ultimo = {fornitore:forn, codice, descr, prezzo:num(m[5]), qta:num(m[4]), um:m[3].toUpperCase(), giacenza:"", url:"", note:"da PDF" + (marca ? " · " + marca : "")};
+        arts.push(ultimo); return;
+      }
+      const prezzi = [...r.matchAll(PZ)].map(x => num(x[1]));
+      if (!prezzi.length){
+        // continuazione della descrizione della riga precedente
+        if (ultimo && r.length < 80 && !/:/.test(r)){
+          // parola spezzata a fine riga ("PER C" + "AVO RIGIDO" -> "PER CAVO RIGIDO")
+          const spez = /\s[A-Za-z]{1,2}$/.test(ultimo.descr) && /^[a-z]{2,}/i.test(r) && !/^(e|o|di|da|a|in|per|con)$/i.test(ultimo.descr.split(" ").pop());
+          ultimo.descr = (spez ? ultimo.descr + r : ultimo.descr + " " + r).replace(/\s+/g, " ").replace(/(\w)- (\w)/, "$1$2").trim();
+        }
+        return;
+      }
       const senza = r.replace(PZ, " ").replace(/€|eur/gi, " ").replace(/\s+/g, " ").trim();
-      const tok = senza.split(" ");
-      let codice = "", i0 = 0;
-      if (tok[0] && /\d/.test(tok[0]) && /^[A-Z0-9][A-Z0-9.\-\/_]{2,}$/i.test(tok[0])){ codice = tok[0]; i0 = 1; }
-      const resto = tok.slice(i0);
+      const {codice, resto} = codiceDa(senza.split(" "));
       let qta = "";
-      const qi = resto.findIndex((w,j) => j > 0 && /^\d{1,5}$/.test(w) && /^(pz|nr|n|cad|mt|m|conf|pc)\.?$/i.test(resto[j+1]||""));
+      const qi = resto.findIndex((w,j) => j > 0 && /^\d{1,5}$/.test(w) && new RegExp(`^(${UM})\\.?$`, "i").test(resto[j+1]||""));
       if (qi >= 0){ qta = num(resto[qi]); resto.splice(qi, 2); }
       const descr = resto.join(" ").replace(/\b(pz|nr|cad|conf)\b\.?/gi,"").trim();
-      if (parole(descr).length < 2) return;
-      arts.push({fornitore:forn, codice, descr, prezzo:prezzi[0], qta, giacenza:"", url:"", note:"da PDF"});
+      if (parole(descr).length < 2){ ultimo = null; return; }
+      ultimo = {fornitore:forn, codice, descr, prezzo:prezzi[0], qta, giacenza:"", url:"", note:"da PDF"};
+      arts.push(ultimo);
     });
+    // "materiale disponibile in pronta consegna": la quantità offerta è disponibile
+    if (pronta) arts.forEach(a => { if (a.giacenza === "" && a.qta) a.giacenza = a.qta; a.note += " · pronta consegna"; });
     return arts;
   }
   async function caricaPdf(file){
@@ -125,14 +156,11 @@
     try { arts = articoliDaRighe(await righePdf(file), forn); }
     catch(e){ console.error(e); return toast("Non riesco a leggere questo PDF: mandalo a Claude in chat e lo carica lui."); }
     if (!arts.length) return toast("Nel PDF non ho trovato righe con prezzi: mandalo a Claude in chat.");
-    const lista = L(); let abb = 0;
-    arts.forEach(a => {
-      const best = lista.map(v => ({v, s: simil(v.descr, a.descr + " " + a.codice)})).sort((x,y)=>y.s-x.s)[0];
-      if (best && best.s >= .3){ aggiungiProposte(best.v, [a]); abb++; }
-      else lista.push({id:uid(), qta:a.qta||1, descr:a.descr, proposte:[], scelta:-1, inserita:false, daPdf:true}), aggiungiProposte(lista[lista.length-1], [a]);
-    });
+    // ogni riga del PDF diventa una voce a sé, con la quantità e il prezzo dell'offerta del fornitore
+    const lista = L();
+    arts.forEach(a => { const v = {id:uid(), qta:a.qta||1, descr:a.descr, proposte:[], scelta:-1, inserita:false, daPdf:true}; lista.push(v); aggiungiProposte(v, [a]); });
     render(); markDirty();
-    toast(`${arts.length} articoli letti dal PDF${lista.length ? ` · ${abb} abbinati alle voci` : ""}`);
+    toast(`${arts.length} righe caricate dal PDF di ${forn}`);
   }
 
   // ------------------------------------------------------------ inserimento nell'offerta
