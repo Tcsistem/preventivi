@@ -3,6 +3,8 @@
 //   FIC_TOKEN       token di accesso di Fatture in Cloud (permessi: proforma in scrittura, clienti in lettura/scrittura, impostazioni in lettura)
 //   FIC_COMPANY_ID  facoltativo: se manca si usa la prima azienda collegata al token
 // Azioni (body JSON): {azione:"test"}  oppure  {azione:"proforma", offerta_id:"uuid"}
+//   oppure {azione:"articoli", articoli:[...]} (magazzino)  oppure  {azione:"ddt", offerta_id, righe:[...], causale, colli, ...}
+//   Per magazzino e DDT il token deve avere anche i permessi Prodotti (scrittura) e DDT (scrittura).
 //   oppure {azione:"proforma_rapportino", rapportino_id:123, cliente_id:"uuid"|null, righe:[{descr,qta,prezzo,um}]}
 //   ("verifica" / "verifica_rapportino" preparano tutto senza creare nulla)
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -89,6 +91,24 @@ async function creaProforma(comp: { id: number; name: string }, ent: any, items:
 }
 const dataIt = (d: string) => String(d || "").slice(0, 10).split("-").reverse().join("/");
 
+// ---- magazzino: articolo in Fatture in Cloud cercato per codice; se manca viene creato (con magazzino attivo)
+const pulCod = (c: unknown) => String(c ?? "").trim().slice(0, 50);
+async function prodotto(comp: { id: number }, a: any, iva: any, aggiorna = true): Promise<{ id: number; creato: boolean }> {
+  const code = pulCod(a.codice);
+  if (!code) throw new Error("Articolo senza codice.");
+  const q = `code = '${code.replace(/'/g, "''")}'`;
+  const found = (await fic(`/c/${comp.id}/products?fieldset=basic&per_page=5&q=${encodeURIComponent(q)}`))?.data?.[0];
+  const dati: Record<string, unknown> = { name: String(a.descr || code).trim().slice(0, 300), code, measure: String(a.um || "").slice(0, 10) };
+  if (num(a.prezzo) > 0) dati.net_price = r2(num(a.prezzo));
+  if (num(a.costo) > 0) dati.net_cost = r2(num(a.costo));
+  if (found?.id) {
+    if (aggiorna) await fic(`/c/${comp.id}/products/${found.id}`, { method: "PUT", body: JSON.stringify({ data: dati }) });
+    return { id: found.id, creato: false };
+  }
+  const c = await fic(`/c/${comp.id}/products`, { method: "POST", body: JSON.stringify({ data: { ...dati, in_stock: true, use_gross_price: false, default_vat: { id: iva.id }, category: String(a.categoria || "").slice(0, 100) } }) });
+  return { id: c?.data?.id, creato: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -100,6 +120,50 @@ Deno.serve(async (req) => {
     const { azione, offerta_id } = body;
     const comp = await companyId();
     if (azione === "test") return json({ ok: true, azienda: comp.name, company_id: comp.id });
+
+    // ---- magazzino: carica/aggiorna articoli {articoli:[{codice, descr, um, costo, prezzo, categoria}]}
+    if (azione === "articoli") {
+      const iva = await iva22(comp), out: any[] = [];
+      for (const a of (Array.isArray(body.articoli) ? body.articoli : []).slice(0, 60)) {
+        if (!pulCod(a.codice)) continue;
+        try { const r = await prodotto(comp, a, iva); out.push({ codice: pulCod(a.codice), id: r.id, creato: r.creato }); }
+        catch (e) { out.push({ codice: pulCod(a.codice), errore: (e as Error).message }); }
+      }
+      return json({ ok: true, articoli: out, creati: out.filter(x => x.creato).length, aggiornati: out.filter(x => x.id && !x.creato).length, errori: out.filter(x => x.errore).length });
+    }
+    // ---- DDT da un'offerta: {offerta_id, righe:[{codice, descr, qta, um, costo, prezzo}], causale, colli, peso, trasportatore, destinazione, note}
+    if (azione === "ddt" || azione === "verifica_ddt") {
+      const provaD = azione === "verifica_ddt";
+      const { data: od, error: eo } = await sb.from("wx_offerte").select("*").eq("id", offerta_id).maybeSingle();
+      if (eo || !od) return json({ errore: "Offerta non trovata: salvala prima di fare il DDT." }, 404);
+      let cliD: any = null;
+      if (od.cliente_id) cliD = (await sb.from("wx_clienti").select("*").eq("id", od.cliente_id).maybeSingle()).data;
+      const ivaD = await iva22(comp);
+      const righe = (Array.isArray(body.righe) ? body.righe : []).filter((r: any) => num(r.qta) > 0 && String(r.descr || r.codice || "").trim()).slice(0, 100);
+      if (!righe.length) return json({ errore: "Nessuna riga con quantità da mettere nel DDT." }, 400);
+      const items: any[] = [];
+      for (const r of righe) {
+        let pid: number | null = null;
+        if (pulCod(r.codice) && !provaD) pid = (await prodotto(comp, r, ivaD, false)).id;
+        items.push({ ...(pid ? { product_id: pid } : {}), code: pulCod(r.codice), name: String(r.descr || r.codice).trim().slice(0, 2000),
+          qty: num(r.qta), measure: String(r.um || "").slice(0, 10), net_price: r2(num(r.prezzo)), discount: 0, vat: { id: ivaD.id }, stock: !!pid });
+      }
+      const entD = await entita(comp, cliD, String(od.cliente || ""), provaD);
+      const oggi = new Date().toISOString().slice(0, 10);
+      const docD: Record<string, unknown> = {
+        type: "delivery_note", entity: { ...entD.anag, ...(entD.entityId ? { id: entD.entityId } : {}) }, date: body.data || oggi,
+        visible_subject: od.oggetto || `Offerta ${od.numero}`, subject: `Da offerta ${od.numero}`,
+        notes: `Rif. nostra offerta n. ${od.numero} del ${dataIt(od.data)}${body.note ? "\n" + String(body.note) : ""}`,
+        currency: { id: "EUR" }, language: { code: "it", name: "Italiano" }, items_list: items, use_gross_prices: false,
+        dn_ai_causal: String(body.causale || "Vendita").slice(0, 100), dn_ai_packages_number: String(body.colli || ""), dn_ai_weight: String(body.peso || ""),
+        dn_ai_transporter: String(body.trasportatore || "").slice(0, 200), dn_ai_destination: String(body.destinazione || "").slice(0, 500), dn_ai_notes: String(body.aspetto || "").slice(0, 200),
+      };
+      if (provaD) return json({ ok: true, prova: true, righe: items.length, documento: docD });
+      const resD = await fic(`/c/${comp.id}/issued_documents`, { method: "POST", body: JSON.stringify({ data: docD }) });
+      const dd = resD?.data || {};
+      return json({ ok: true, id: dd.id, numero: dd.number != null ? `${dd.number}${dd.numeration || ""}` : "", data: dd.date, url: dd.url || dd.dn_url || "",
+        righe: items.length, a_magazzino: items.filter(i => i.stock).length, cliente_creato: entD.clienteCreato });
+    }
 
     // ---- proforma da un rapportino dei tecnici: righe preparate nel gestionale
     if (azione === "proforma_rapportino" || azione === "verifica_rapportino") {

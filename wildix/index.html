@@ -7,9 +7,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612021946">
-<link rel="stylesheet" href="css/wx.css?v=202612021946">
-<link rel="stylesheet" href="css/tema.css?v=202612021946">
+<link rel="stylesheet" href="../css/app.css?v=202612022240">
+<link rel="stylesheet" href="css/wx.css?v=202612022240">
+<link rel="stylesheet" href="css/tema.css?v=202612022240">
 </head>
 <body>
 
@@ -261,9 +261,11 @@
           <button class="btn navy" id="bAnteprima" type="button">Anteprima / PDF</button>
           <button class="btn" id="bInterno" type="button">Stampa costi interni</button>
           <button class="btn fic" id="bFic" type="button">Crea proforma in Fatture in Cloud</button>
+          <button class="btn fic" id="bDdt" type="button">Crea DDT (scarica magazzino)</button>
         </div>
         <div class="hint" id="saveHint" style="margin-top:8px"></div>
         <div class="hint" id="ficInfo" style="margin-top:6px"></div>
+        <div class="hint" id="ddtInfo" style="margin-top:6px"></div>
       </div>
     </aside>
   </div>
@@ -365,6 +367,7 @@
         <button class="btn primary" id="bNuovoArt" type="button">+ Nuovo materiale</button>
         <label class="btn" style="cursor:pointer">Importa Excel / CSV<input type="file" id="fMat" accept=".csv,.xlsx,.xls,text/csv" hidden></label>
         <button class="btn" id="bEspMat" type="button">Esporta CSV</button>
+        <button class="btn fic" id="bMagFic" type="button" title="Crea o aggiorna tutti i materiali negli articoli di magazzino di Fatture in Cloud">Invia al magazzino FIC</button>
       </div>
     </div>
     <div id="mieiList"></div>
@@ -447,10 +450,11 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612021946"></script>
-<script src="js/prova.js?v=202612021946"></script>
-<script src="js/app.js?v=202612021946"></script>
-<script src="js/mano.js?v=202612021946"></script>
-<script src="js/lista.js?v=202612021946"></script>
+<script src="js/config.js?v=202612022240"></script>
+<script src="js/prova.js?v=202612022240"></script>
+<script src="js/app.js?v=202612022240"></script>
+<script src="js/magazzino.js?v=202612022240"></script>
+<script src="js/mano.js?v=202612022240"></script>
+<script src="js/lista.js?v=202612022240"></script>
 </body>
 </html>

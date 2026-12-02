@@ -744,6 +744,7 @@ function editArticolo(a, base){
     else res = await S.sb.from("wx_listino").update(row).eq("id", a.id);
     if (res.error) return toast(res.error.code==="23505" ? "Esiste già un materiale con il codice " + row.codice : errMsg(res.error));
     closeLayer(); await loadListino(); renderMiei(); toast("Materiale salvato: " + row.codice);
+    if (window.WX && window.WX.dopoMateriale) window.WX.dopoMateriale(row);
   });
 }
 function loadSheetJS(){
@@ -1381,7 +1382,8 @@ async function boot(){
   showLogin(/error_description=/.test(flowHash) ? "Il link non è più valido: usa “Password dimenticata?”." : "");
 }
 // ponte per i moduli aggiuntivi (js/lista.js)
-window.WX = {S, $, $$, uid, num, eur, n2, inN, esc, toast, markDirty, renderRighe, update, ricalcolaPrezzo, onLoad:[]};
+window.WX = {S, $, $$, uid, num, eur, n2, inN, esc, toast, markDirty, renderRighe, update, ricalcolaPrezzo, onLoad:[],
+  calc, chiamaFic, openLayer, closeLayer, saveOffer, materiali, errMsg, fmtDate, dopoMateriale:null};
 window.addEventListener("beforeunload", e => { if (S.dirty && S.offer){ lsSet(draftKey(), S.offer); e.preventDefault(); e.returnValue = ""; } });
 boot();
 })();
