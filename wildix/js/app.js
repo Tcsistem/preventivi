@@ -600,7 +600,9 @@ $("#bNuovoCli").addEventListener("click", () => editCliente(null));
 function editCliente(c){
   const nuovo = !c; c = c ? clone(c) : {id:uid()};
   const L = openLayer(`<div class="dialog"><h2>${nuovo?"Nuovo cliente":"Cliente"}</h2><div class="grid g2">
-    ${CLI_KEYS.map(k=>`<label class="f${k==="rs"||k==="ind"?" span2":""}">${CLI_LAB[k]}<input data-c="${k}" value="${esc(c[k]||"")}"></label>`).join("")}</div>
+    ${CLI_KEYS.map(k=>`<label class="f${k==="rs"||k==="ind"?" span2":""}">${CLI_LAB[k]}<input data-c="${k}" value="${esc(c[k]||"")}"></label>`).join("")}
+    <label class="f span2">Altre email abilitate all'area assistenza (separate da virgola)<input data-c="email_portale" value="${esc(c.email_portale||"")}" placeholder="Email e PEC sopra sono già abilitate"></label></div>
+    <p class="hint" style="margin:6px 0 0">Area assistenza clienti: <a href="../assistenza/" target="_blank" rel="noopener">tcsistem.github.io/preventivi/assistenza</a> — il cliente entra con una di queste email.</p>
     <div class="foot">${nuovo?"":`<button class="btn ghost danger" data-x="del" type="button" style="margin-right:auto">Elimina</button>`}<button class="btn" data-x="no" type="button">Annulla</button><button class="btn primary" data-x="ok" type="button">Salva</button></div></div>`);
   L.addEventListener("click", async e => {
     const x = e.target.closest("[data-x]"); if (!x) return;
@@ -1020,7 +1022,7 @@ function editTicket(t){
   const nuovo = !t;
   t = t ? clone(t) : {stato:"Nuovo", priorita:"Normale", canale:"manuale", cliente:"", cliente_id:null, richiedente:"", telefono:"", email:"", indirizzo:"", oggetto:"", descrizione:"", tecnico:"", data_intervento:"", note_interne:"", storico:[], rapportino:""};
   const sel = (k, opts) => `<select data-t="${k}">${opts.map(o=>`<option${t[k]===o?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
-  const storico = (t.storico||[]).slice().reverse().map(m => `<div class="tkmsg"><small>${new Date(m.quando).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})} · ${esc(m.chi||"")}</small>${esc(m.testo).replace(/\n/g,"<br>")}</div>`).join("");
+  const storico = (t.storico||[]).slice().reverse().map(m => `<div class="tkmsg"><small>${new Date(m.quando).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})} · ${esc(m.chi||"")}${m.pubblico?` <span class="chip good" style="font-size:11px">${m.dal_cliente?"dal portale cliente":"visibile al cliente"}</span>`:""}</small>${esc(m.testo).replace(/\n/g,"<br>")}</div>`).join("");
   const L = openLayer(`<div class="dialog wide"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">${nuovo?"Nuovo ticket":"Ticket "+esc(t.numero)}</h2>
       ${nuovo?"":`<span class="chip ${tkChip(t.stato)}">${esc(t.stato)}</span><span class="hint">aperto il ${new Date(t.created_at).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})} da ${esc(t.canale)}</span>`}</div>
     <div class="grid g4">
@@ -1041,7 +1043,7 @@ function editTicket(t){
       <label class="f span2">Rapportino collegato (numero)<input data-t="rapportino" value="${esc(t.rapportino||"")}"></label>
       <label class="f span4">Note interne (non visibili al cliente)<textarea data-t="note_interne" rows="2">${esc(t.note_interne)}</textarea></label>
     </div>
-    ${nuovo?"":`<div class="sec-t">Storico</div><div class="row" style="align-items:flex-start"><textarea class="inp" id="tkNota" rows="2" placeholder="Aggiungi una nota allo storico…" style="flex:1"></textarea><button class="btn" data-x="nota" type="button">Aggiungi</button></div><div class="tkstorico">${storico||'<p class="hint">Nessuna voce.</p>'}</div>`}
+    ${nuovo?"":`<div class="sec-t">Storico</div><div class="row" style="align-items:flex-start"><textarea class="inp" id="tkNota" rows="2" placeholder="Aggiungi una nota allo storico…" style="flex:1"></textarea><button class="btn" data-x="nota" type="button">Aggiungi</button></div><label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="tkPub"> Risposta per il cliente: la vede nell'area assistenza e gli arriva un'email${t.email?" ("+esc(t.email)+")":""}</label><div class="tkstorico">${storico||'<p class="hint">Nessuna voce.</p>'}</div>`}
     <div class="foot">${nuovo?"":`<button class="btn ghost danger" data-x="del" type="button" style="margin-right:auto">Elimina</button>${t.stato!=="Chiuso"?`<button class="btn" data-x="chiudi" type="button">Chiudi ticket</button>`:""}`}
       <button class="btn" data-x="no" type="button">Annulla</button><button class="btn primary" data-x="ok" type="button">Salva</button></div></div>`);
   const inCli = $('[data-t="cliente"]', L), boxS = $("#tkSugg", L);
@@ -1069,7 +1071,7 @@ function editTicket(t){
       r.numero = num || ("T" + Date.now()); r.storico = [{quando:new Date().toISOString(), chi:io, testo:"Ticket inserito a mano"}];
       res = await S.sb.from("wx_ticket").insert(r);
     } else {
-      if (cambi.length) r.storico = [...(t.storico||[]), {quando:new Date().toISOString(), chi:io, testo:cambi.join(" · ")}];
+      if (cambi.length) r.storico = [...(t.storico||[]), {quando:new Date().toISOString(), chi:io, testo:cambi.join(" · "), tipo:"cambio"}];
       res = await S.sb.from("wx_ticket").update(r).eq("id", t.id);
     }
     if (res.error){ toast(errMsg(res.error)); return false; }
@@ -1082,8 +1084,15 @@ function editTicket(t){
     if (x.dataset.x === "chiudi") return salva({stato:"Chiuso"});
     if (x.dataset.x === "nota"){
       const testo = $("#tkNota", L).value.trim(); if (!testo) return;
-      const storico = [...(t.storico||[]), {quando:new Date().toISOString(), chi:(S.profilo&&S.profilo.nome)||S.user.email, testo}];
+      const pub = $("#tkPub", L).checked;
+      const storico = [...(t.storico||[]), Object.assign({quando:new Date().toISOString(), chi:(S.profilo&&S.profilo.nome)||S.user.email, testo}, pub ? {pubblico:true} : {})];
       const {error} = await S.sb.from("wx_ticket").update({storico}).eq("id", t.id); if (error) return toast(errMsg(error));
+      if (pub && !S.prova) try {
+        const {data:{session}} = await S.sb.auth.getSession();
+        const r = await fetch(window.WX_CONFIG.SUPABASE_URL + "/functions/v1/wx-portale", {method:"POST", headers:{"Content-Type":"application/json", apikey:window.WX_CONFIG.SUPABASE_ANON_KEY, Authorization:"Bearer " + session.access_token},
+          body:JSON.stringify({azione:"avvisa", ticket_id:t.id, testo})}).then(x => x.json());
+        toast(r.ok ? "Risposta inviata al cliente via email" : "Risposta visibile nel portale; email non inviata: " + (r.info || r.errore || ""));
+      } catch(e){ toast("Risposta salvata; email al cliente non inviata"); }
       t.storico = storico; await loadTicket(); closeLayer(); editTicket(S.ticket.find(z => String(z.id) === String(t.id))); return;
     }
     if (x.dataset.x === "del") return confirmBox("Eliminare il ticket " + t.numero + "?", "Il ticket viene cancellato definitivamente.", "Elimina", async () => {

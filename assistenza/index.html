@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1f2a44">
+<title>Assistenza TC Sistem</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Assistenza TC">
+<link rel="stylesheet" href="portale.css?v=1">
+</head>
+<body>
+<header class="top">
+  <img src="logo.png" alt="" class="logo">
+  <div class="tit"><b>Assistenza TC Sistem</b><span id="chi"></span></div>
+  <button class="btn ghost sm" id="bEsci" type="button" hidden>Esci</button>
+</header>
+
+<main id="main">
+  <!-- accesso -->
+  <section id="vAccesso" class="view" hidden>
+    <div class="card narrow">
+      <h1>Entra nell'area assistenza</h1>
+      <p class="hint">Scriva l'email con cui è registrato come nostro cliente: le mandiamo un link per entrare, senza password.</p>
+      <form id="fAccesso">
+        <label class="f">Email<input class="inp" id="aEmail" type="email" autocomplete="email" required placeholder="nome@azienda.it"></label>
+        <button class="btn primary big" id="bLink" type="submit">Inviami il link</button>
+      </form>
+      <p class="msg" id="aMsg"></p>
+      <p class="hint small">Problemi? Chiami lo <a href="tel:+390773251123">0773 251123</a>.</p>
+    </div>
+  </section>
+
+  <!-- elenco -->
+  <section id="vElenco" class="view" hidden>
+    <div class="azioni">
+      <button class="btn primary big" id="bNuova" type="button">+ Nuova richiesta di assistenza</button>
+      <button class="btn fred big" id="bFred" type="button">💬 Scrivi a Fred</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-f="aperte" class="on">In corso <span id="nAperte"></span></button>
+      <button type="button" data-f="chiuse">Chiuse <span id="nChiuse"></span></button>
+      <button type="button" data-f="tutte">Tutte</button>
+    </div>
+    <div id="lista"></div>
+  </section>
+
+  <!-- dettaglio -->
+  <section id="vDettaglio" class="view" hidden>
+    <button class="btn ghost sm indietro" type="button" data-vai="elenco">← Le mie richieste</button>
+    <div id="dett"></div>
+  </section>
+
+  <!-- nuova richiesta -->
+  <section id="vNuova" class="view" hidden>
+    <button class="btn ghost sm indietro" type="button" data-vai="elenco">← Le mie richieste</button>
+    <div class="card">
+      <h1>Nuova richiesta di assistenza</h1>
+      <form id="fNuova" class="grid">
+        <label class="f" id="nCliBox">Azienda<select class="inp" id="nCli"></select></label>
+        <label class="f">Il suo nome<input class="inp" id="nNome" autocomplete="name" required placeholder="Nome e cognome"></label>
+        <label class="f">Telefono per ricontattarla<input class="inp" id="nTel" type="tel" autocomplete="tel" placeholder="Meglio il cellulare: le mandiamo un SMS di conferma"></label>
+        <label class="f">Indirizzo dell'intervento<input class="inp" id="nInd" placeholder="Via, città"></label>
+        <label class="f">Oggetto<input class="inp" id="nOgg" maxlength="150" placeholder="Es. Il centralino non riceve chiamate"></label>
+        <label class="f">Descrizione del problema<textarea class="inp" id="nDesc" rows="5" required placeholder="Cosa succede, da quando, su quali apparecchi…"></textarea></label>
+        <div class="f">Urgenza
+          <div class="seg" id="nUrg"><button type="button" data-u="normale" class="on">Normale</button><button type="button" data-u="alta">Alta</button><button type="button" data-u="urgente">Urgente – fermo</button></div>
+        </div>
+        <button class="btn primary big" id="bInvia" type="submit">Invia la richiesta</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Fred -->
+  <section id="vFred" class="view" hidden>
+    <button class="btn ghost sm indietro" type="button" data-vai="elenco">← Le mie richieste</button>
+    <div class="card fredcard">
+      <div class="fredh"><b>Fred</b> · l'assistente di TC Sistem <a id="fredFuori" target="_blank" rel="noopener" class="sp">Apri in una finestra ↗</a></div>
+      <p class="hint small">Fred le chiede i dettagli e apre la richiesta per lei: la ritrova poi qui tra le sue richieste.</p>
+      <iframe id="fredFrame" title="Chat con Fred" allow="microphone; clipboard-write"></iframe>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="../wildix/js/config.js?v=1"></script>
+<script>window.TC_FRED_URL = ""; /* link Kite della chat di Fred */</script>
+<script src="portale.js?v=1"></script>
+</body>
+</html>
