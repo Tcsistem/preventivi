@@ -190,7 +190,9 @@ function calc(o){
   // sconto finale al cliente: in % su tutti i totali, in € solo sull'una tantum
   const sf = (o.parametri && o.parametri.scontoFin) || {}, sv = num(sf.val);
   PERIODI.forEach(([p]) => { const g = per[p]; g.lordo = g.ricavo; g.sconto = 0;
-    if (sv > 0){ g.sconto = sf.tipo === "€" ? (p === "" ? Math.min(sv, g.ricavo) : 0) : g.ricavo * Math.min(sv, 100) / 100; g.ricavo -= g.sconto; } });
+    if (sf.tipo === "chiuso"){ const v = p === "" ? sv : p === "1m" ? num(sf.canone) : 0;   // prezzo finale concordato
+      if (v > 0 && v < g.ricavo){ g.sconto = g.ricavo - v; g.ricavo = v; } }
+    else if (sv > 0){ g.sconto = sf.tipo === "€" ? (p === "" ? Math.min(sv, g.ricavo) : 0) : g.ricavo * Math.min(sv, 100) / 100; g.ricavo -= g.sconto; } });
   const costi = o.costi.map(c => { const t = num(c.qta) * num(c.costo); per[c.periodo||""].interni += t; return t; });
   let ricavo1 = 0, costo1 = 0;
   PERIODI.forEach(([p]) => { const g = per[p]; g.costoTot = g.costo + g.interni; g.marg = g.ricavo - g.costoTot;
@@ -458,7 +460,7 @@ function canone(k, vista){
   o.costoTot = o.costo + o.interni; o.marg = o.ricavo - o.costoTot; return o;
 }
 function update(){
-  const k = aggiornaCelle();
+  const k = aggiornaCelle(); S.k = k;
   const vista = S.offer.parametri.vista === "a" ? "a" : "m";
   const U = k.per[""], C = canone(k, vista), lab = vista === "m" ? "Canone mensile" : "Canone annuale";
   const haCan = C.ricavo || C.costoTot, haUna = U.ricavo || U.costoTot;
@@ -477,15 +479,27 @@ function update(){
     ${misti?`<p class="hint" style="margin:6px 0 0">Canoni con periodi diversi riportati ${vista==="m"?"al mese (annuale ÷ 12, 5 anni ÷ 60)":"all'anno (mensile × 12, 5 anni ÷ 5)"}.</p>`:""}
     <div class="qbox anno"><div class="lab">Primo anno</div>${riga("Valore", k.ricavo1)}${riga("Costi", k.costo1)}<div class="qr"><span>Margine</span><b>${eur(k.marg1)}${pc(k.marg1,k.ricavo1)}</b></div></div>`
   : `<p class="hint">Aggiungi righe per vedere i conti.</p>`;
+  if (S.offer.parametri.scontoFin && S.offer.parametri.scontoFin.tipo === "chiuso") scontoUi();
   const mt = $("#qMiniTot"); if (mt) mt.textContent = (haUna || haCan) ? [haUna ? eur(U.ricavo) : "", haCan ? eur(C.ricavo) + (vista==="m" ? "/mese" : "/anno") : ""].filter(Boolean).join(" + ") : "";
   return k;
 }
 function scontoUi(){
-  const sf = S.offer.parametri.scontoFin || {tipo:"%", val:""};
+  const sf = S.offer.parametri.scontoFin || {tipo:"%", val:""}, ch = sf.tipo === "chiuso";
   if (document.activeElement !== $("#qScVal")) $("#qScVal").value = inN(sf.val);
+  if (document.activeElement !== $("#qScCan")) $("#qScCan").value = inN(sf.canone);
   $$(".qsconto [data-sc]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sc === (sf.tipo || "%"))));
+  $("#qScLab").textContent = ch ? "Prezzo di chiusura (una tantum concordato)" : "Sconto al cliente sul totale";
+  $("#qScVal").placeholder = ch ? "es. 3000" : "0";
+  $("#qScCanRow").hidden = !ch;
+  let h = ch ? "Scrivi il totale (IVA esclusa) a cui hai chiuso la trattativa: la differenza diventa la riga \"Sconto\" in stampa e nella proforma." : "In % vale su una tantum e canoni; in € solo sull'una tantum. In stampa compare come riga \"Sconto\".";
+  if (ch && S.k){ const U = S.k.per[""], M = S.k.per["1m"];
+    if (num(sf.val) > 0 && num(sf.val) >= U.lordo) h = "Il prezzo di chiusura è uguale o superiore al totale una tantum (" + eur(U.lordo) + "): nessuno sconto.";
+    else if (U.sconto) h += " Una tantum: " + eur(U.lordo) + " → " + eur(U.ricavo) + " (−" + n2(U.sconto / U.lordo * 100) + "%).";
+    if (M.sconto) h += " Canone: " + eur(M.lordo) + " → " + eur(M.ricavo) + "/mese."; }
+  $("#qScHint").textContent = h;
 }
 $("#qScVal").addEventListener("input", e => { const sf = S.offer.parametri.scontoFin || (S.offer.parametri.scontoFin = {tipo:"%"}); sf.val = num(e.target.value); update(); markDirty(); });
+$("#qScCan").addEventListener("input", e => { const sf = S.offer.parametri.scontoFin || (S.offer.parametri.scontoFin = {tipo:"chiuso"}); sf.canone = num(e.target.value); update(); markDirty(); });
 $$(".qsconto [data-sc]").forEach(b => b.addEventListener("click", () => { const sf = S.offer.parametri.scontoFin || (S.offer.parametri.scontoFin = {}); sf.tipo = b.dataset.sc; scontoUi(); update(); markDirty(); }));
 $("#quadro").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; S.offer.parametri.vista = b.dataset.v; update(); markDirty(); });
 
@@ -933,7 +947,7 @@ function paperHtml(o){
     }).join("");
     const testa = usati.length > 1 ? `<tr class="grp"><td colspan="${cols}">${GRUPPO_STAMPA[p]}</td></tr>` : "";
     const g = k.per[p], sfp = o.parametri.scontoFin || {};
-    const scTxt = sfp.tipo === "€" ? "Sconto" : `Sconto ${n2(num(sfp.val))}%`;
+    const scTxt = sfp.tipo === "%" || !sfp.tipo ? `Sconto ${n2(num(sfp.val))}%` : "Sconto";
     const tot = g.sconto > 0.004
       ? `<tr class="sub lordo"><td colspan="${cols-1}">${PER_STAMPA[p]} (IVA esclusa)</td><td class="r">${eur(g.lordo)}</td></tr>
          <tr class="sub sconto"><td colspan="${cols-1}">${scTxt}</td><td class="r">− ${eur(g.sconto)}</td></tr>

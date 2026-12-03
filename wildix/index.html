@@ -7,9 +7,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612040007">
-<link rel="stylesheet" href="css/wx.css?v=202612040007">
-<link rel="stylesheet" href="css/tema.css?v=202612040007">
+<link rel="stylesheet" href="../css/app.css?v=202612040019">
+<link rel="stylesheet" href="css/wx.css?v=202612040019">
+<link rel="stylesheet" href="css/tema.css?v=202612040019">
 </head>
 <body>
 
@@ -248,12 +248,13 @@
       <div class="card conti" id="qCard">
         <div class="conti-h"><h3>Quadro economico</h3><button class="btn sm ghost" id="bQChiudi" type="button" title="Nascondi il quadro e allarga l'offerta" aria-label="Nascondi il quadro economico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="m9 6 6 6-6 6"/></svg></button></div>
         <div class="qsconto">
-          <label for="qScVal">Sconto al cliente sul totale</label>
+          <label for="qScVal" id="qScLab">Sconto al cliente sul totale</label>
           <div class="row">
             <input class="inp n" id="qScVal" inputmode="decimal" placeholder="0">
-            <div class="seg" role="group" aria-label="Tipo di sconto"><button type="button" data-sc="%" aria-pressed="true">%</button><button type="button" data-sc="€" aria-pressed="false">€</button></div>
+            <div class="seg" role="group" aria-label="Tipo di sconto"><button type="button" data-sc="%" aria-pressed="true">%</button><button type="button" data-sc="€" aria-pressed="false">€</button><button type="button" data-sc="chiuso" aria-pressed="false" title="Prezzo finale concordato con il cliente (chiusura trattativa)">Chiuso</button></div>
           </div>
-          <p class="hint" id="qScHint">In % vale su una tantum e canoni; in € solo sull'una tantum. In stampa compare come riga "Sconto".</p>
+          <div class="row" id="qScCanRow" hidden style="margin-top:6px"><label for="qScCan" class="hint" style="flex:1">Canone mensile concordato</label><input class="inp n" id="qScCan" inputmode="decimal" placeholder="facoltativo" style="width:110px"></div>
+          <p class="hint" id="qScHint"></p>
         </div>
         <div id="quadro"></div>
         <div class="row" style="margin-top:14px">
@@ -450,11 +451,11 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612040007"></script>
-<script src="js/prova.js?v=202612040007"></script>
-<script src="js/app.js?v=202612040007"></script>
-<script src="js/magazzino.js?v=202612040007"></script>
-<script src="js/mano.js?v=202612040007"></script>
-<script src="js/lista.js?v=202612040007"></script>
+<script src="js/config.js?v=202612040019"></script>
+<script src="js/prova.js?v=202612040019"></script>
+<script src="js/app.js?v=202612040019"></script>
+<script src="js/magazzino.js?v=202612040019"></script>
+<script src="js/mano.js?v=202612040019"></script>
+<script src="js/lista.js?v=202612040019"></script>
 </body>
 </html>

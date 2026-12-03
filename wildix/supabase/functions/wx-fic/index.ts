@@ -239,7 +239,13 @@ Deno.serve(async (req) => {
     if (!items.length) return json({ errore: "L'offerta non ha righe da mettere nella proforma." }, 400);
     // sconto finale dell'offerta: in % come sconto su ogni riga, in € come riga negativa (solo una tantum)
     const sf = o.parametri?.scontoFin || {}, sv = num(sf.val);
-    if (sv > 0) {
+    const lordoDi = (p: string) => (o.righe || []).filter((r: any) => r.tipo !== "sez" && r.tipo !== "nota" && (r.periodo || "") === p).reduce((t: number, r: any) => t + num(r.qta) * num(r.prezzo), 0);
+    if (sf.tipo === "chiuso") {
+      // prezzo di chiusura della trattativa: la differenza dal totale diventa una riga di sconto
+      const sU = r2(lordoDi("") - sv), sC = r2(lordoDi("1m") - num(sf.canone));
+      if (sv > 0 && sU > 0) items.push({ code: "", name: "Sconto concordato", qty: 1, net_price: -sU, discount: 0, vat: { id: iva.id }, measure: "" });
+      if (num(sf.canone) > 0 && sC > 0) items.push({ code: "", name: `Sconto concordato sul canone (${PERIODO["1m"]})`, qty: 1, net_price: -sC, discount: 0, vat: { id: iva.id }, measure: "" });
+    } else if (sv > 0) {
       if (sf.tipo === "€") {
         const una = (o.righe || []).filter((r: any) => r.tipo !== "sez" && !r.periodo).reduce((t: number, r: any) => t + num(r.qta) * num(r.prezzo), 0);
         const s = r2(Math.min(sv, una));
