@@ -280,3 +280,6 @@ table.righe td.in input:hover,table.righe td.in textarea:hover,table.righe td.in
 table.righe td.in input:focus,table.righe td.in textarea:focus,table.righe td.in select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(240,138,0,.18)}
 table.righe td.in input[readonly],table.righe td.in input:disabled{background:var(--surface-2)!important;border-style:dashed!important}
 label.f{color:#3d4a5a}
+.portbox{margin-top:14px;padding:12px;border:1px solid var(--field-line,#c3ccd7);border-radius:10px;background:#fafbfc}
+.codbox{display:grid;gap:6px;margin-top:10px}
+.codbox .cod{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:5px;color:#1f2a44}

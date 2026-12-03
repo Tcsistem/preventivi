@@ -601,12 +601,42 @@ function editCliente(c){
   const nuovo = !c; c = c ? clone(c) : {id:uid()};
   const L = openLayer(`<div class="dialog"><h2>${nuovo?"Nuovo cliente":"Cliente"}</h2><div class="grid g2">
     ${CLI_KEYS.map(k=>`<label class="f${k==="rs"||k==="ind"?" span2":""}">${CLI_LAB[k]}<input data-c="${k}" value="${esc(c[k]||"")}"></label>`).join("")}
-    <label class="f span2">Altre email abilitate all'area assistenza (separate da virgola)<input data-c="email_portale" value="${esc(c.email_portale||"")}" placeholder="Email e PEC sopra sono già abilitate"></label></div>
-    <p class="hint" style="margin:6px 0 0">Area assistenza clienti: <a href="../assistenza/" target="_blank" rel="noopener">tcsistem.github.io/preventivi/assistenza</a> — il cliente entra con una di queste email.</p>
+    </div>
+    ${nuovo ? "" : `<div class="portbox" id="portBox"><b>Area assistenza clienti</b> <a href="../assistenza/" target="_blank" rel="noopener" class="hint">tcsistem.github.io/preventivi/assistenza ↗</a>
+      <p class="hint" style="margin:4px 0 8px">Per far registrare un dipendente del cliente genera un codice di attivazione (vale 7 giorni, una sola registrazione) e mandaglielo: lo inserisce insieme alla P.IVA.</p>
+      <button class="btn" data-x="codice" type="button">Genera codice di attivazione</button>
+      <div id="portCod"></div><div id="portAcc" class="hint" style="margin-top:8px">Carico gli account…</div></div>`}
     <div class="foot">${nuovo?"":`<button class="btn ghost danger" data-x="del" type="button" style="margin-right:auto">Elimina</button>`}<button class="btn" data-x="no" type="button">Annulla</button><button class="btn primary" data-x="ok" type="button">Salva</button></div></div>`);
+  const portale = async (dati) => {
+    if (S.prova) throw new Error("In modalità prova l'area clienti non è disponibile.");
+    const {data:{session}} = await S.sb.auth.getSession();
+    const r = await fetch(window.WX_CONFIG.SUPABASE_URL + "/functions/v1/wx-portale", {method:"POST", headers:{"Content-Type":"application/json", apikey:window.WX_CONFIG.SUPABASE_ANON_KEY, Authorization:"Bearer " + session.access_token}, body:JSON.stringify(dati)});
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.errore) throw new Error(j.errore || ("Errore " + r.status)); return j;
+  };
+  const accounts = async () => {
+    const box = $("#portAcc", L); if (!box) return;
+    try { const r = await portale({azione:"account", cliente_id:c.id});
+      box.innerHTML = (r.account.length ? `<table class="list" style="margin-top:4px"><thead><tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ultimo accesso</th><th></th></tr></thead><tbody>${r.account.map(a => `<tr><td><b>${esc(a.username)}</b></td><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${a.ultimo_accesso ? fmtDate(a.ultimo_accesso) : "—"}</td>
+        <td><button class="btn sm${a.attivo ? " ghost danger" : ""}" data-x="acc" data-id="${esc(a.id)}" data-on="${a.attivo ? 0 : 1}" type="button">${a.attivo ? "Disattiva" : "Riattiva"}</button></td></tr>`).join("")}</tbody></table>` : "Nessun account registrato per questo cliente.")
+        + (r.codici_validi ? `<div style="margin-top:4px">Codici di attivazione ancora validi: ${r.codici_validi}</div>` : "");
+    } catch(e){ box.textContent = errMsg(e); }
+  };
+  if (!nuovo) accounts();
   L.addEventListener("click", async e => {
     const x = e.target.closest("[data-x]"); if (!x) return;
     if (x.dataset.x === "no") return closeLayer();
+    if (x.dataset.x === "codice"){
+      x.disabled = true;
+      try { const r = await portale({azione:"genera_codice", cliente_id:c.id});
+        const testo = `Buongiorno, per accedere all'area assistenza di TC Sistem (aprire richieste e seguirne lo stato) si registri su ${r.url} con:\nP.IVA: ${r.piva}\nCodice di attivazione: ${r.codice}\nIl codice vale fino al ${fmtDate(r.scade)} e si usa una sola volta.`;
+        $("#portCod", L).innerHTML = `<div class="codbox"><span class="cod">${esc(r.codice)}</span><span class="hint">valido fino al ${fmtDate(r.scade)}</span>
+          <textarea class="inp" rows="4" readonly>${esc(testo)}</textarea><button class="btn sm" data-x="copia" type="button">Copia il messaggio per il cliente</button></div>`;
+        accounts();
+      } catch(err){ toast(errMsg(err)); }
+      x.disabled = false; return;
+    }
+    if (x.dataset.x === "copia"){ const t = $("#portCod textarea", L); try { await navigator.clipboard.writeText(t.value); } catch(_){ t.select(); document.execCommand("copy"); } return toast("Messaggio copiato"); }
+    if (x.dataset.x === "acc"){ try { await portale({azione:"stato_account", id:x.dataset.id, attivo:x.dataset.on === "1"}); toast(x.dataset.on === "1" ? "Account riattivato" : "Account disattivato"); accounts(); } catch(err){ toast(errMsg(err)); } return; }
     if (x.dataset.x === "del"){ const {error} = await S.sb.from("wx_clienti").delete().eq("id", c.id); if (error) return toast(errMsg(error)); closeLayer(); await loadClienti(); return toast("Cliente eliminato"); }
     const row = {id:c.id}; $$("[data-c]", L).forEach(i => row[i.dataset.c] = i.value.trim());
     if (!row.rs) return toast("Manca la ragione sociale");
@@ -1043,7 +1073,7 @@ function editTicket(t){
       <label class="f span2">Rapportino collegato (numero)<input data-t="rapportino" value="${esc(t.rapportino||"")}"></label>
       <label class="f span4">Note interne (non visibili al cliente)<textarea data-t="note_interne" rows="2">${esc(t.note_interne)}</textarea></label>
     </div>
-    ${nuovo?"":`<div class="sec-t">Storico</div><div class="row" style="align-items:flex-start"><textarea class="inp" id="tkNota" rows="2" placeholder="Aggiungi una nota allo storico…" style="flex:1"></textarea><button class="btn" data-x="nota" type="button">Aggiungi</button></div><label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="tkPub"> Risposta per il cliente: la vede nell'area assistenza e gli arriva un'email${t.email?" ("+esc(t.email)+")":""}</label><div class="tkstorico">${storico||'<p class="hint">Nessuna voce.</p>'}</div>`}
+    ${nuovo?"":`<div class="sec-t">Storico</div><div class="row" style="align-items:flex-start"><textarea class="inp" id="tkNota" rows="2" placeholder="Aggiungi una nota allo storico…" style="flex:1"></textarea><button class="btn" data-x="nota" type="button">Aggiungi</button></div><label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="tkPub"> Risposta per il cliente: la vede nell'area assistenza e gli arriva un'email</label><div class="tkstorico">${storico||'<p class="hint">Nessuna voce.</p>'}</div>`}
     <div class="foot">${nuovo?"":`<button class="btn ghost danger" data-x="del" type="button" style="margin-right:auto">Elimina</button>${t.stato!=="Chiuso"?`<button class="btn" data-x="chiudi" type="button">Chiudi ticket</button>`:""}`}
       <button class="btn" data-x="no" type="button">Annulla</button><button class="btn primary" data-x="ok" type="button">Salva</button></div></div>`);
   const inCli = $('[data-t="cliente"]', L), boxS = $("#tkSugg", L);

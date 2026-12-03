@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Assistenza TC">
-<link rel="stylesheet" href="portale.css?v=2">
+<link rel="stylesheet" href="portale.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -24,11 +24,38 @@
   <!-- accesso -->
   <section id="vAccesso" class="view" hidden>
     <div class="card narrow">
-      <h1>Entra nell'area assistenza</h1>
-      <p class="hint">Scriva l'email con cui è registrato come nostro cliente: le mandiamo un link per entrare, senza password.</p>
-      <form id="fAccesso">
-        <label class="f">Email<input class="inp" id="aEmail" type="email" autocomplete="email" required placeholder="nome@azienda.it"></label>
-        <button class="btn primary big" id="bLink" type="submit">Inviami il link</button>
+      <div class="tabs acc" id="accTabs"><button type="button" data-a="accedi" class="on">Accedi</button><button type="button" data-a="registra">Registrati</button></div>
+      <form id="fAccedi" data-pan="accedi">
+        <h1>Entra nell'area assistenza</h1>
+        <label class="f">Nome utente<input class="inp" id="aUser" autocomplete="username" autocapitalize="none" required placeholder="Il suo nome utente (o l'email)"></label>
+        <label class="f">Password<input class="inp" id="aPw" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary big" type="submit">Entra</button>
+        <p class="small" style="text-align:center;margin:12px 0 0"><a href="#" data-a="recupera">Password dimenticata?</a></p>
+      </form>
+      <form id="fRegistra" data-pan="registra" hidden>
+        <h1>Crea il suo account</h1>
+        <p class="hint small">Per collegarsi alla sua azienda servono la P.IVA e il <b>codice di attivazione</b> che le ha dato TC Sistem. Non ce l'ha? Lo chieda allo <a href="tel:+390773251123">0773 251123</a> o a supporto@tcsistem.it.</p>
+        <label class="f">P.IVA dell'azienda<input class="inp" id="rPiva" required inputmode="numeric" placeholder="Es. 01234567890"></label>
+        <label class="f">Codice di attivazione<input class="inp" id="rCod" required maxlength="7" autocapitalize="characters" placeholder="6 caratteri, es. K7M2QX" style="text-transform:uppercase;letter-spacing:2px"></label>
+        <label class="f">Nome e cognome<input class="inp" id="rNome" autocomplete="name" required></label>
+        <label class="f">Email <span class="hint" style="font-weight:400">(per recuperare la password e ricevere le risposte)</span><input class="inp" id="rEmail" type="email" autocomplete="email" required></label>
+        <label class="f">Nome utente<input class="inp" id="rUser" autocomplete="username" autocapitalize="none" required pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,29}" placeholder="Es. mario.rossi"></label>
+        <label class="f">Password<input class="inp" id="rPw" type="password" autocomplete="new-password" required minlength="8" placeholder="Almeno 8 caratteri, lettere e numeri"></label>
+        <label class="f">Ripeta la password<input class="inp" id="rPw2" type="password" autocomplete="new-password" required></label>
+        <button class="btn primary big" type="submit">Crea account</button>
+      </form>
+      <form id="fRecupera" data-pan="recupera" hidden>
+        <h1>Password dimenticata</h1>
+        <p class="hint small">Scriva il nome utente o l'email dell'account: le mandiamo un link per sceglierne una nuova.</p>
+        <label class="f">Nome utente o email<input class="inp" id="pChi" autocapitalize="none" required></label>
+        <button class="btn primary big" type="submit">Inviami il link</button>
+        <p class="small" style="text-align:center;margin:12px 0 0"><a href="#" data-a="accedi">← Torna all'accesso</a></p>
+      </form>
+      <form id="fReimposta" data-pan="reimposta" hidden>
+        <h1>Scelga la nuova password</h1>
+        <label class="f">Nuova password<input class="inp" id="nPw" type="password" autocomplete="new-password" required minlength="8" placeholder="Almeno 8 caratteri, lettere e numeri"></label>
+        <label class="f">Ripeta la password<input class="inp" id="nPw2" type="password" autocomplete="new-password" required></label>
+        <button class="btn primary big" type="submit">Salva ed entra</button>
       </form>
       <p class="msg" id="aMsg"></p>
       <p class="hint small">Problemi? Chiami lo <a href="tel:+390773251123">0773 251123</a>.</p>
@@ -89,6 +116,6 @@
 
 <script src="../wildix/js/config.js?v=1"></script>
 <script>window.TC_FRED_URL = "https://app.x-bees.com/inbox/9rhdkhzc-lvwb-a_qn-ntty-fjaq9rhd"; /* link Kite della chat di Fred */</script>
-<script src="portale.js?v=2"></script>
+<script src="portale.js?v=3"></script>
 </body>
 </html>

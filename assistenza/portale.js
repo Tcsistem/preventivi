@@ -18,7 +18,7 @@
     return j;
   }
   function salvaSes(s){ ses = s; try { s ? localStorage.setItem(KEY, s) : localStorage.removeItem(KEY); } catch(_) {} }
-  function esci(soloLocale){ if (!soloLocale && ses) api("esci").catch(() => {}); salvaSes(""); S.io = null; $("#bEsci").hidden = true; $("#chi").textContent = ""; vai("accesso"); }
+  function esci(soloLocale){ if (!soloLocale && ses) api("esci").catch(() => {}); salvaSes(""); S.io = null; $("#bEsci").hidden = true; $("#chi").textContent = ""; vai("accesso"); pannello("accedi"); }
 
   const dataIt = d => d ? new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString("it-IT", {day:"2-digit", month:"2-digit", year:"numeric"}) : "";
   const oraIt = d => new Date(d).toLocaleString("it-IT", {dateStyle:"short", timeStyle:"short"});
@@ -36,26 +36,47 @@
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-vai]"); if (b) vai(b.dataset.vai); });
 
-  // ---------------------------------------------------------------- accesso
-  $("#fAccesso").addEventListener("submit", async e => {
-    e.preventDefault(); const b = $("#bLink"), m = $("#aMsg"); b.disabled = true; m.className = "msg"; m.textContent = "";
-    try { const r = await api("link", {email:$("#aEmail").value.trim()}); m.className = "msg ok"; m.textContent = r.messaggio + " Controlli anche nella posta indesiderata."; }
-    catch(err){ m.className = "msg err"; m.textContent = err.message; }
+  // ---------------------------------------------------------------- accesso, registrazione, password
+  let resetToken = "";
+  function pannello(n){
+    $$("[data-pan]").forEach(f => f.hidden = f.dataset.pan !== n);
+    $("#accTabs").hidden = n === "recupera" || n === "reimposta";
+    $$("#accTabs button").forEach(x => x.classList.toggle("on", x.dataset.a === n));
+    msg("");
+  }
+  function msg(t, ok){ const m = $("#aMsg"); m.className = "msg" + (t ? (ok ? " ok" : " err") : ""); m.textContent = t; }
+  document.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (!a) return; e.preventDefault(); pannello(a.dataset.a); });
+  async function invio(form, fn){
+    const b = $("button[type=submit]", form); b.disabled = true; msg("");
+    try { await fn(); } catch(err){ msg(err.message); }
     b.disabled = false;
-  });
+  }
+  async function entrato(sessione){ salvaSes(sessione); $$("#vAccesso input[type=password]").forEach(i => i.value = ""); await avvio(); }
+  $("#fAccedi").addEventListener("submit", e => { e.preventDefault(); invio(e.target, async () => {
+    const r = await api("accedi", {username:$("#aUser").value.trim(), password:$("#aPw").value}); await entrato(r.sessione);
+  }); });
+  $("#fRegistra").addEventListener("submit", e => { e.preventDefault(); invio(e.target, async () => {
+    if ($("#rPw").value !== $("#rPw2").value) throw new Error("Le due password non coincidono.");
+    const r = await api("registra", {piva:$("#rPiva").value, codice:$("#rCod").value, nome:$("#rNome").value.trim(), email:$("#rEmail").value.trim(),
+      username:$("#rUser").value.trim().toLowerCase(), password:$("#rPw").value});
+    toast("Account creato per " + r.azienda); await entrato(r.sessione);
+  }); });
+  $("#fRecupera").addEventListener("submit", e => { e.preventDefault(); invio(e.target, async () => {
+    const r = await api("recupera", {chi:$("#pChi").value.trim()}); msg(r.messaggio + " Controlli anche nella posta indesiderata.", true);
+  }); });
+  $("#fReimposta").addEventListener("submit", e => { e.preventDefault(); invio(e.target, async () => {
+    if ($("#nPw").value !== $("#nPw2").value) throw new Error("Le due password non coincidono.");
+    const r = await api("reimposta", {token:resetToken, password:$("#nPw").value}); toast("Password aggiornata"); await entrato(r.sessione);
+  }); });
   $("#bEsci").addEventListener("click", () => esci());
 
   async function avvio(){
-    const h = location.hash.match(/accesso=([\w-]+)/);
-    if (h){
-      history.replaceState(null, "", location.pathname);
-      try { const r = await api("entra", {token:h[1]}); salvaSes(r.sessione); }
-      catch(err){ vai("accesso"); const m = $("#aMsg"); m.className = "msg err"; m.textContent = err.message; return; }
-    }
-    if (!ses) return vai("accesso");
+    const h = location.hash.match(/reimposta=([\w-]+)/);
+    if (h){ resetToken = h[1]; history.replaceState(null, "", location.pathname); salvaSes(""); vai("accesso"); return pannello("reimposta"); }
+    if (!ses){ vai("accesso"); return; }
     try {
       S.io = await api("io");
-      $("#chi").textContent = S.io.clienti.map(c => c.rs).join(" · ") + " — " + S.io.email; $("#bEsci").hidden = false;
+      $("#chi").textContent = S.io.clienti[0].rs + " — " + (S.io.nome || S.io.username); $("#bEsci").hidden = false;
       $("#bFred").hidden = !window.TC_FRED_URL;
       vai("elenco"); await carica();
     } catch(err){ if (ses){ vai("accesso"); toast(err.message); } }
@@ -121,7 +142,7 @@
     const sync = () => { const c = cl.find(x => x.id === $("#nCli").value) || cl[0]; if (c){ if (!$("#nInd").dataset.mod) $("#nInd").value = c.indirizzo; } };
     $("#nCli").onchange = sync; sync();
     let mem = {}; try { mem = JSON.parse(localStorage.getItem("tc_portale_io") || "{}"); } catch(_) {}
-    if (mem.nome && !$("#nNome").value) $("#nNome").value = mem.nome;
+    if (!$("#nNome").value) $("#nNome").value = mem.nome || (S.io && S.io.nome) || "";
     if (mem.tel && !$("#nTel").value) $("#nTel").value = mem.tel;
   }
   $("#nInd").addEventListener("input", e => e.target.dataset.mod = "1");
@@ -152,6 +173,6 @@
   }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  window.addEventListener("hashchange", () => { if (/accesso=/.test(location.hash)) avvio(); });
+  window.addEventListener("hashchange", () => { if (/reimposta=/.test(location.hash)) avvio(); });
   avvio();
 })();
