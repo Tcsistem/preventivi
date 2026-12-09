@@ -247,7 +247,7 @@ function bloccoCliente(c){
 }
 const HDR = {oNumero:"numero", oData:"data", oAttenzione:"attenzione", oStato:"stato", oRedatto:"redatto", oOggetto:"oggetto", oBlocco:"clienteBlocco"};
 const COND = {cValidita:"validita", cPagamento:"pagamento", cConsegna:"consegna", cDurata:"durata", cIva:"iva", cGaranzia:"garanzia", cNote:"note"};
-const PSTAMPA = {pCodici:"codici", pUnit:"unit", pEn:"en"};
+const PSTAMPA = {pCodici:"codici", pUnit:"unit", pEn:"en", pCorpo:"corpo"};
 function loadOfferIntoForm(){
   const o = S.offer;
   $("#hNum").textContent = o.numero; chipStato();
@@ -255,6 +255,7 @@ function loadOfferIntoForm(){
   for (const id in HDR) $("#"+id).value = o[HDR[id]] ?? "";
   for (const id in COND) $("#"+id).value = o.condizioni[COND[id]] ?? "";
   for (const id in PSTAMPA) $("#"+id).checked = !!o.parametri[PSTAMPA[id]];
+  corpoUi();
   $("#oIntro").value = o.parametri.intro || "";
   $("#gSconto").value = inN(o.parametri.sconto); $("#gRicarico").value = inN(o.parametri.ricarico);
   renderRighe(); renderCosti(); update(); ficInfo(); richInfo();
@@ -273,6 +274,8 @@ function chipStato(){ const s=S.offer.stato, c=$("#hStato"); c.textContent=s; c.
 for (const id in HDR) $("#"+id).addEventListener("input", e => { S.offer[HDR[id]] = e.target.value; if (id==="oNumero") $("#hNum").textContent = e.target.value; if (id==="oStato") chipStato(); markDirty(); });
 for (const id in COND) $("#"+id).addEventListener("input", e => { S.offer.condizioni[COND[id]] = e.target.value; markDirty(); });
 for (const id in PSTAMPA) $("#"+id).addEventListener("change", e => { S.offer.parametri[PSTAMPA[id]] = e.target.checked; markDirty(); });
+function corpoUi(){ const c = $("#pCorpo").checked; $("#pUnit").disabled = c; $("#pUnit").closest("label").style.opacity = c ? .45 : ""; }
+$("#pCorpo").addEventListener("change", corpoUi);
 $("#oCliente").addEventListener("input", e => {
   const v = e.target.value; S.offer.cliente = v;
   const c = S.clienti.find(x => x.rs.toLowerCase() === v.trim().toLowerCase());
@@ -934,7 +937,8 @@ function paperHtml(o){
   const noteFuori = note;
   const usati = PERIODI.filter(([p]) => gruppi[p].some(x => !x.nota && x.r));
   // il prezzo unitario si stampa solo sulle righe una tantum, mai su quelle a canone
-  const unit = P.unit && gruppi[""].length > 0;
+  const corpo = !!P.corpo;   // offerta a corpo: nessun prezzo sulle righe, solo i totali
+  const unit = !corpo && P.unit && gruppi[""].length > 0;
   const cols = (P.codici?1:0) + 1 + 1 + (unit?1:0) + 1;
   const body = usati.map(([p]) => {
     let ultima = null;
@@ -943,7 +947,7 @@ function paperHtml(o){
       if (nota !== undefined) return tit + `<tr class="nota"><td colspan="${cols}">${esc(nota).replace(/\n/g,"<br>")}</td></tr>`;
       const en = P.en && r.descrEn && r.descrEn !== r.descr ? `<span class="en">${esc(r.descrEn)}</span>` : "";
       return tit + `<tr>${P.codici?`<td>${esc(r.codice)}</td>`:""}<td>${esc(r.descr).replace(/\n/g,"<br>")}${en}</td><td class="c">${n2(c.qta)}</td>
-        ${unit?`<td class="r">${p===""?fmtI.format(c.prezzo)+" €":""}</td>`:""}<td class="r">${p===""?eur(c.tot):""}</td></tr>`;
+        ${unit?`<td class="r">${p===""?fmtI.format(c.prezzo)+" €":""}</td>`:""}<td class="r">${p==="" && !corpo?eur(c.tot):""}</td></tr>`;
     }).join("");
     const testa = usati.length > 1 ? `<tr class="grp"><td colspan="${cols}">${GRUPPO_STAMPA[p]}</td></tr>` : "";
     const g = k.per[p], sfp = o.parametri.scontoFin || {};
@@ -961,7 +965,7 @@ function paperHtml(o){
   const intro = String(P.intro || "").trim();
   return `<div class="paper">${testata(az)}${testataOfferta(o, "OFFERTA")}
     ${intro ? `<div class="intro">${esc(intro).replace(/\n/g,"<br>")}</div>` : ""}
-    <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th><th>Q.tà</th>${unit?"<th>Prezzo unit.</th>":""}<th>Totale</th></tr></thead>
+    <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th><th>Q.tà</th>${unit?"<th>Prezzo unit.</th>":""}<th>${corpo?"":"Totale"}</th></tr></thead>
     <tbody>${body || (noteFuori.length ? "" : `<tr><td colspan="${cols}" class="c">Nessuna riga compilata</td></tr>`)}</tbody></table>
     ${noteFuori.map(t => `<div class="intro">${esc(t).replace(/\n/g,"<br>")}</div>`).join("")}
     ${cond.length ? `<h3 style="margin:18px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.05em">Condizioni di fornitura</h3><table class="cond">${cond.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table>` : ""}
