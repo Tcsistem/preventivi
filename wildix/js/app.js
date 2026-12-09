@@ -947,8 +947,8 @@ function paperHtml(o){
       const tit = sez && sez !== ultima ? `<tr class="sez"><td colspan="${cols}">${esc(sez)}</td></tr>` : ""; ultima = sez;
       if (nota !== undefined) return tit + `<tr class="nota"><td colspan="${cols}">${esc(nota).replace(/\n/g,"<br>")}</td></tr>`;
       const en = P.en && r.descrEn && r.descrEn !== r.descr ? `<span class="en">${esc(r.descrEn)}</span>` : "";
-      return tit + `<tr>${P.codici?`<td>${esc(r.codice)}</td>`:""}<td>${esc(r.descr).replace(/\n/g,"<br>")}${en}</td><td class="c">${n2(c.qta)}</td><td class="c">${esc(r.um||"")}</td>
-        ${unit?`<td class="r">${p===""?fmtI.format(c.prezzo)+" €":""}</td>`:""}<td class="r">${p==="" && !corpo?eur(c.tot):""}</td></tr>`;
+      return tit + `<tr>${P.codici?`<td>${esc(r.codice)}</td>`:""}<td>${esc(r.descr).replace(/\n/g,"<br>")}${en}</td>${unit?`<td class="r">${p===""?fmtI.format(c.prezzo)+" €":""}</td>`:""}<td class="c">${n2(c.qta)}</td><td class="c">${esc(r.um||"")}</td>
+        <td class="r">${p==="" && !corpo?eur(c.tot):""}</td></tr>`;
     }).join("");
     const testa = usati.length > 1 ? `<tr class="grp"><td colspan="${cols}">${GRUPPO_STAMPA[p]}</td></tr>` : "";
     const g = k.per[p], sfp = o.parametri.scontoFin || {};
@@ -966,7 +966,7 @@ function paperHtml(o){
   const intro = String(P.intro || "").trim();
   return `<div class="paper">${testata(az)}${testataOfferta(o, "OFFERTA")}
     ${intro ? `<div class="intro">${esc(intro).replace(/\n/g,"<br>")}</div>` : ""}
-    <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th><th>Q.tà</th><th>U.M.</th>${unit?"<th>Prezzo unit.</th>":""}<th>${corpo?"":"Totale"}</th></tr></thead>
+    <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th>${unit?"<th>Prezzo unit.</th>":""}<th>Q.tà</th><th>U.M.</th><th>${corpo?"":"Totale"}</th></tr></thead>
     <tbody>${body || (noteFuori.length ? "" : `<tr><td colspan="${cols}" class="c">Nessuna riga compilata</td></tr>`)}</tbody></table>
     ${noteFuori.map(t => `<div class="intro">${esc(t).replace(/\n/g,"<br>")}</div>`).join("")}
     ${cond.length ? `<h3 style="margin:18px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.05em">Condizioni di fornitura</h3><table class="cond">${cond.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table>` : ""}
