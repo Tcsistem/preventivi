@@ -283,3 +283,4 @@ label.f{color:#3d4a5a}
 .portbox{margin-top:14px;padding:12px;border:1px solid var(--field-line,#c3ccd7);border-radius:10px;background:#fafbfc}
 .codbox{display:grid;gap:6px;margin-top:10px}
 .codbox .cod{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:5px;color:#1f2a44}
+.righe.wx input.w50{width:58px}

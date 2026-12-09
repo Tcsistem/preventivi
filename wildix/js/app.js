@@ -292,8 +292,8 @@ function fillDatalists(){
 const perSel = (v, k="periodo") => `<select data-k="${k}">${PERIODI.map(([p,l])=>`<option value="${p}"${(v||"")===p?" selected":""}>${l}</option>`).join("")}</select>`;
 function rigaHtml(r, i){
   const act = `<div class="acts"><button class="btn sm ghost" data-a="su" title="Sposta su" type="button">↑</button><button class="btn sm ghost" data-a="giu" title="Sposta giù" type="button">↓</button><button class="btn sm ghost danger" data-a="via" title="Elimina riga" type="button">✕</button>${r.tipo==="libera"?`<button class="btn sm ghost" data-a="salva" title="Salva nei Materiali" type="button">💾</button>`:""}</div>`;
-  if (r.tipo === "sez") return `<tr class="sez${S.sezChiuse && S.sezChiuse.has(r.id)?" chiusa":""}" data-i="${i}"><td class="idx"><button class="sztg" type="button" data-sz="${esc(r.id)}" title="Riduci / espandi la sezione" aria-expanded="${!(S.sezChiuse && S.sezChiuse.has(r.id))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>§</button>${act}</td><td class="in" colspan="10"><input data-k="descr" value="${esc(r.descr)}" placeholder="Titolo di sezione (es. Telefoni e accessori)"></td></tr>`;
-  if (r.tipo === "nota") return `<tr class="nota" data-i="${i}"><td class="idx">¶${act}</td><td class="in" colspan="10"><textarea data-k="descr" rows="3" placeholder="Testo libero che compare in stampa in questo punto dell'offerta (descrizione del lavoro, premessa, specifiche…)">${esc(r.descr)}</textarea></td></tr>`;
+  if (r.tipo === "sez") return `<tr class="sez${S.sezChiuse && S.sezChiuse.has(r.id)?" chiusa":""}" data-i="${i}"><td class="idx"><button class="sztg" type="button" data-sz="${esc(r.id)}" title="Riduci / espandi la sezione" aria-expanded="${!(S.sezChiuse && S.sezChiuse.has(r.id))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>§</button>${act}</td><td class="in" colspan="11"><input data-k="descr" value="${esc(r.descr)}" placeholder="Titolo di sezione (es. Telefoni e accessori)"></td></tr>`;
+  if (r.tipo === "nota") return `<tr class="nota" data-i="${i}"><td class="idx">¶${act}</td><td class="in" colspan="11"><textarea data-k="descr" rows="3" placeholder="Testo libero che compare in stampa in questo punto dell'offerta (descrizione del lavoro, premessa, specifiche…)">${esc(r.descr)}</textarea></td></tr>`;
   const tiers = r.tipo==="art" ? (S.byCode.get(r.fonte+"|"+r.codice)||[]).length : 0;
   const cod = r.tipo === "art"
     ? `<td class="cod"><span class="tag ${esc(r.fonte)}">${r.fonte==="PERSONALE"?"MAT":esc(r.fonte)}</span>${esc(r.codice)}${r.fascia ? `<br><span class="fascia" title="${tiers>1?"Fascia scelta in automatico dalla quantità":""}">${r.fonte==="CLASSOUND"?"":"fascia "}${esc(r.fascia)}</span>` : ""}</td>`
@@ -302,6 +302,7 @@ function rigaHtml(r, i){
     <td class="in"><textarea data-k="descr" rows="2">${esc(r.descr)}</textarea></td>
     <td class="in">${perSel(r.periodo)}</td>
     <td class="in"><input class="n w60" data-k="qta" inputmode="decimal" value="${esc(inN(r.qta))}"></td>
+    <td class="in"><input class="w50" data-k="um" value="${esc(r.um||"")}" placeholder="nr." list="dlUm" title="Unità di misura"></td>
     <td class="in int"><input class="n w80" data-k="costo" inputmode="decimal" value="${esc(inN(r.costo))}"></td>
     <td class="in"><input class="n w80" data-k="listino" inputmode="decimal" value="${esc(inN(r.listino))}" placeholder="—"></td>
     <td class="in"><input class="n w60" data-k="perc" inputmode="decimal" value="${esc(inN(r.perc))}" title="${modoDi(r)==="sc"?"Sconto % sul listino":"Ricarico % sul costo"}">${modoSel(r)}</td>
@@ -311,7 +312,7 @@ function rigaHtml(r, i){
 S.sezChiuse = new Set();
 function renderRighe(){
   const tb = $("#tbRighe");
-  tb.innerHTML = S.offer.righe.length ? S.offer.righe.map(rigaHtml).join("") : `<tr><td colspan="11"><div class="empty"><b>Nessuna riga</b>Cerca un articolo qui sopra e premi “+ Aggiungi”, oppure aggiungi una riga libera.</div></td></tr>`;
+  tb.innerHTML = S.offer.righe.length ? S.offer.righe.map(rigaHtml).join("") : `<tr><td colspan="12"><div class="empty"><b>Nessuna riga</b>Cerca un articolo qui sopra e premi “+ Aggiungi”, oppure aggiungi una riga libera.</div></td></tr>`;
   applicaSezioni();
 }
 // sezioni dell'offerta riducibili: le righe sotto un titolo chiuso si nascondono (solo a video, non in stampa)
@@ -939,14 +940,14 @@ function paperHtml(o){
   // il prezzo unitario si stampa solo sulle righe una tantum, mai su quelle a canone
   const corpo = !!P.corpo;   // offerta a corpo: nessun prezzo sulle righe, solo i totali
   const unit = !corpo && P.unit && gruppi[""].length > 0;
-  const cols = (P.codici?1:0) + 1 + 1 + (unit?1:0) + 1;
+  const cols = (P.codici?1:0) + 1 + 1 + 1 + (unit?1:0) + 1;
   const body = usati.map(([p]) => {
     let ultima = null;
     const righe = gruppi[p].map(({r, c, sez, nota}) => {
       const tit = sez && sez !== ultima ? `<tr class="sez"><td colspan="${cols}">${esc(sez)}</td></tr>` : ""; ultima = sez;
       if (nota !== undefined) return tit + `<tr class="nota"><td colspan="${cols}">${esc(nota).replace(/\n/g,"<br>")}</td></tr>`;
       const en = P.en && r.descrEn && r.descrEn !== r.descr ? `<span class="en">${esc(r.descrEn)}</span>` : "";
-      return tit + `<tr>${P.codici?`<td>${esc(r.codice)}</td>`:""}<td>${esc(r.descr).replace(/\n/g,"<br>")}${en}</td><td class="c">${n2(c.qta)}</td>
+      return tit + `<tr>${P.codici?`<td>${esc(r.codice)}</td>`:""}<td>${esc(r.descr).replace(/\n/g,"<br>")}${en}</td><td class="c">${n2(c.qta)}</td><td class="c">${esc(r.um||"")}</td>
         ${unit?`<td class="r">${p===""?fmtI.format(c.prezzo)+" €":""}</td>`:""}<td class="r">${p==="" && !corpo?eur(c.tot):""}</td></tr>`;
     }).join("");
     const testa = usati.length > 1 ? `<tr class="grp"><td colspan="${cols}">${GRUPPO_STAMPA[p]}</td></tr>` : "";
@@ -965,7 +966,7 @@ function paperHtml(o){
   const intro = String(P.intro || "").trim();
   return `<div class="paper">${testata(az)}${testataOfferta(o, "OFFERTA")}
     ${intro ? `<div class="intro">${esc(intro).replace(/\n/g,"<br>")}</div>` : ""}
-    <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th><th>Q.tà</th>${unit?"<th>Prezzo unit.</th>":""}<th>${corpo?"":"Totale"}</th></tr></thead>
+    <table class="pr"><thead><tr>${P.codici?"<th>Codice</th>":""}<th>Descrizione</th><th>Q.tà</th><th>U.M.</th>${unit?"<th>Prezzo unit.</th>":""}<th>${corpo?"":"Totale"}</th></tr></thead>
     <tbody>${body || (noteFuori.length ? "" : `<tr><td colspan="${cols}" class="c">Nessuna riga compilata</td></tr>`)}</tbody></table>
     ${noteFuori.map(t => `<div class="intro">${esc(t).replace(/\n/g,"<br>")}</div>`).join("")}
     ${cond.length ? `<h3 style="margin:18px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.05em">Condizioni di fornitura</h3><table class="cond">${cond.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table>` : ""}

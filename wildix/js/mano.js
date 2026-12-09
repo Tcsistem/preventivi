@@ -24,7 +24,7 @@
     let r = riga(m);
     if (!r){ r = {id:uid(), tipo:"libera", fonte:"", codice:"", periodo:"", listino:"", modo:"ric", mano:m.id}; S.offer.righe.push(r); }
     const c = Math.round(ore(m) * num(m.costo) * 100) / 100;
-    Object.assign(r, {descr:testo(m), qta:1, prezzo:tot(m), costo:c || "", perc: c ? Math.round((tot(m)/c - 1) * 10000) / 100 : ""});
+    Object.assign(r, {descr:testo(m), qta:1, um:r.um || "a corpo", prezzo:tot(m), costo:c || "", perc: c ? Math.round((tot(m)/c - 1) * 10000) / 100 : ""});
     renderRighe(); update(); markDirty();
   }
 

@@ -170,7 +170,7 @@
       if (v.inserita || v.scelta < 0 || !v.proposte[v.scelta]) return;
       const p = v.proposte[v.scelta];
       const r = {id:uid(), tipo:"libera", fonte:"", codice:p.codice || "", descr:p.descr || v.descr,
-        periodo:"", qta:num(v.qta)||1, costo:num(p.prezzo), listino:"", modo:"ric", perc:ric, prezzo:"", fornitore:p.fornitore||"", url:p.url||""};
+        periodo:"", qta:num(v.qta)||1, costo:num(p.prezzo), listino:"", modo:"ric", perc:ric, prezzo:"", fornitore:p.fornitore||"", url:p.url||"", um:p.um||""};
       ricalcolaPrezzo(r); S.offer.righe.push(r); v.inserita = true; n++;
     });
     if (!n) return toast("Scegli almeno una proposta da inserire");
