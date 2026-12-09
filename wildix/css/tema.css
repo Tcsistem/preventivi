@@ -284,3 +284,9 @@ label.f{color:#3d4a5a}
 .codbox{display:grid;gap:6px;margin-top:10px}
 .codbox .cod{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:5px;color:#1f2a44}
 .righe.wx input.w50{width:58px}
+
+/* stampa: niente spazio per il menu laterale, il foglio occupa tutta la pagina A4 */
+@media print{
+  html,body{padding:0!important;margin:0!important;width:auto!important;min-width:0!important;transition:none!important}
+  #printArea,#printArea .paper{width:100%!important;max-width:none!important;margin:0!important}
+}
