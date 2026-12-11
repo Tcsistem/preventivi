@@ -239,7 +239,25 @@ function setStatus(){
   $("#dot").className = "dot " + (S.dirty ? "dirty" : "ok");
   $("#statusText").textContent = S.saving ? "Salvataggio…" : S.dirty ? "Modifiche non salvate" : (S.offer && S.offer.isNew ? "Offerta nuova, non ancora salvata" : "Tutto salvato");
 }
-function markDirty(){ S.dirty = true; lsSet(draftKey(), S.offer); setStatus(); $("#saveHint").textContent = ""; }
+function markDirty(){ S.dirty = true; lsSet(draftKey(), S.offer); setStatus(); $("#saveHint").textContent = ""; pianificaAutosave(); }
+/* salvataggio automatico: 3 secondi dopo l'ultima modifica.
+   Un'offerta nuova si salva (e prende il numero) solo quando ha il cliente o almeno una riga compilata. */
+let autoT = null;
+function offertaDaSalvare(o){
+  if (!o) return false;
+  if (!o.isNew) return true;
+  return !!String(o.cliente || "").trim() || (o.righe || []).some(r => r.tipo !== "sez" && r.tipo !== "nota" && (String(r.descr || r.codice || "").trim()));
+}
+function pianificaAutosave(ms){
+  clearTimeout(autoT);
+  autoT = setTimeout(async () => {
+    if (!S.dirty || !S.offer || S.prova === "nosave") return;
+    if (S.saving) return pianificaAutosave(1500);
+    if (!offertaDaSalvare(S.offer)) return;
+    await saveOffer({auto:true});
+  }, ms || 3000);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.dirty && offertaDaSalvare(S.offer)) saveOffer({auto:true}); });
 
 /* ---------------------------------------------------------------- editor: testata e condizioni */
 function bloccoCliente(c){
@@ -521,9 +539,11 @@ function fromRow(r){
     parametri:Object.assign({sconto:0,ricarico:30,codici:true,unit:true,listino:false,en:false}, r.parametri||{}),
     righe:r.righe||[], costi:r.costi||[], condizioni:Object.assign(clone(S.settings.cond), r.condizioni||{}), isNew:false, updatedAt:r.updated_at };
 }
-async function saveOffer(){
+async function saveOffer(opt){
+  const auto = !!(opt && opt.auto);
+  if (!auto) clearTimeout(autoT);
   if (S.saving) return; const o = S.offer;
-  if (!String(o.numero).trim()) return toast("Manca il numero dell'offerta");
+  if (!String(o.numero).trim()) return auto ? null : toast("Manca il numero dell'offerta");
   S.saving = true; setStatus();
   try{
     const row = toRow(o); let res;
@@ -538,6 +558,7 @@ async function saveOffer(){
       const {data:cur} = await S.sb.from("wx_offerte").select("updated_at").eq("id", o.id).maybeSingle();
       if (cur && o.updatedAt && cur.updated_at !== o.updatedAt && !saveOffer.forza){
         S.saving = false; setStatus();
+        if (auto){ $("#saveHint").textContent = "Salvataggio automatico sospeso: l'offerta è stata modificata da un altro utente. Premi Salva per decidere."; return; }
         return confirmBox("Offerta modificata da un altro utente", "Qualcun altro ha salvato questa offerta dopo che l'hai aperta. Sovrascrivere con la tua versione?", "Sovrascrivi", async () => { saveOffer.forza = true; await saveOffer(); saveOffer.forza = false; }, true);
       }
       res = await S.sb.from("wx_offerte").update(row).eq("id", o.id).select("updated_at");
@@ -545,14 +566,17 @@ async function saveOffer(){
     if (res.error) throw res.error;
     o.isNew = false; o.updatedAt = res.data && res.data[0] ? res.data[0].updated_at : o.updatedAt;
     S.dirty = false; lsSet(draftKey(), null);
-    $("#saveHint").textContent = "Salvata alle " + new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+    $("#saveHint").textContent = (auto ? "Salvata automaticamente alle " : "Salvata alle ") + new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
     loadArchivio();
-  }catch(e){ toast(errMsg(e)); }
+  }catch(e){ if (auto) $("#saveHint").textContent = "Salvataggio automatico non riuscito: " + errMsg(e); else toast(errMsg(e)); }
   S.saving = false; setStatus();
+  if (S.dirty && auto) pianificaAutosave(10000);
 }
 $("#bSalva").addEventListener("click", () => saveOffer());
 document.addEventListener("keydown", e => { if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); if (!$("#v-offerta").hidden) saveOffer(); } });
-function guardDirty(go){ if (!S.dirty) return go(); confirmBox("Modifiche non salvate", "L'offerta aperta ha modifiche non salvate. Continuare e perderle?", "Continua", go, true); }
+async function guardDirty(go){
+  if (S.dirty && offertaDaSalvare(S.offer)){ clearTimeout(autoT); await saveOffer({auto:true}); }
+  if (!S.dirty) return go(); confirmBox("Modifiche non salvate", "L'offerta aperta ha modifiche non salvate. Continuare e perderle?", "Continua", go, true); }
 $("#bNuova").addEventListener("click", () => guardDirty(() => { S.offer = newOffer(); S.dirty = false; lsSet(draftKey(), null); loadOfferIntoForm(); setStatus(); }));
 $("#bDuplica").addEventListener("click", () => guardDirty(() => duplica(S.offer)));
 function duplica(src){
