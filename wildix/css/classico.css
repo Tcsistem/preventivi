@@ -1,0 +1,103 @@
+/* ======================================================================
+   TC Sistem Gestionale – stile "gestionale classico" (caricato per ultimo)
+   Menu scuro a sinistra, riquadri con intestazione grigia, tabelle fitte,
+   pulsanti piccoli e squadrati. Arancio TC Sistem solo per azioni e selezione.
+   ====================================================================== */
+:root,:root[data-theme="light"]{
+  --bg:#eef1f5; --surface:#ffffff; --surface-2:#f4f6f9; --ink:#1c2533; --muted:#5d6b7e; --line:#d5dce5; --input:#ffffff;
+  --accent:#ef7d00; --accent-dark:#c96500; --accent-soft:#fff3e6;
+  --navy:#1f2a44; --navy-soft:#e9eef4;
+  --r:3px; --sh:none; --sh-up:0 4px 14px rgba(20,30,50,.12);
+  --side:210px; --field-line:#c3ccd7;
+  --cl-side:#26334f; --cl-side-2:#1f2a44; --cl-side-ink:#c8d1de; --cl-side-sel:#34446a; --cl-head:#e9eef4;
+}
+body{font-size:13px;letter-spacing:0;background:var(--bg)}
+
+/* ---------- menu laterale scuro ---------- */
+@media (min-width:980px){
+  body{padding-left:calc(var(--side) + 16px);padding-right:16px}
+  .bar{background:var(--cl-side);border-right:0;padding:0 0 10px;width:var(--side)}
+  main{margin-top:12px}
+  .banner{margin-top:12px}
+}
+.bar{background:var(--cl-side);color:var(--cl-side-ink)}
+.brand{background:var(--cl-side-2);padding:12px 14px;margin-bottom:8px}
+.brand .blogo{height:30px;border-radius:4px;background:#fff;padding:2px}
+.brand h1{color:#fff;font-size:17px}
+.brand h1 b{color:var(--accent);font-size:18px}
+.sezioni{gap:0}
+.sezioni .sez{border-radius:0;padding:9px 16px;font-size:13.5px;font-weight:500;color:var(--cl-side-ink)}
+.sezioni .sez:hover{background:rgba(255,255,255,.06);color:#fff}
+.sezioni .sez[aria-pressed="true"]{background:var(--cl-side-sel);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.sezioni .sez[aria-pressed="true"] .ic{stroke:var(--accent)}
+.sezioni .sez .ic{width:17px;height:17px}
+.status{border-top:1px solid rgba(255,255,255,.1);color:var(--cl-side-ink);padding:10px 16px 4px}
+.user{color:var(--cl-side-ink);padding:4px 16px}
+.user b{color:#fff}
+.user .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+.user .btn:hover{background:rgba(255,255,255,.1)}
+.side-tg{color:var(--cl-side-ink)}
+@media (max-width:979px){
+  .bar{background:var(--cl-side-2)}
+  .brand{background:none;margin:0;padding:0}
+  .sezioni .sez{padding:7px 10px}
+}
+
+/* ---------- schede (tab) come barra strumenti ---------- */
+main > .tabs{display:flex;gap:0;margin:0 0 12px;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.tab{border-radius:0;padding:8px 16px;font-size:13px;font-weight:600;color:var(--muted);border-right:1px solid var(--line)}
+.tab:hover{background:var(--surface-2);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+
+/* ---------- riquadri con intestazione grigia ---------- */
+.card{border-radius:var(--r);border:1px solid var(--line);box-shadow:none;padding:0 12px 12px}
+.card + .card{margin-top:12px}
+.card-h{margin:0 -12px 12px;padding:6px 12px;background:var(--cl-head);border-bottom:1px solid var(--line);min-height:34px}
+.card-h h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#33415a}
+.card.chiusa .card-h{margin-bottom:0;border-bottom:0}
+.card-h .btn{padding:3px 9px;font-size:12px}
+
+/* ---------- pulsanti ---------- */
+.btn{border-radius:var(--r);padding:6px 12px;font-size:13px;font-weight:500;background:#f7f9fb;border:1px solid var(--field-line);box-shadow:none}
+.btn:hover{background:#eaeef3;border-color:#aeb9c7}
+.btn.primary{background:var(--accent);border-color:#d96f00;color:#fff;font-weight:600;box-shadow:none}
+.btn.primary:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.navy:hover{background:#2b3a5c}
+.btn.fic{background:#1f5fbf;border-color:#1a52a6;color:#fff}
+.btn.fic:hover{background:#1a52a6}
+.btn.sm{padding:3px 8px;font-size:12px;border-radius:var(--r)}
+.btn.ghost{background:none;border-color:transparent}
+.seg{border-radius:var(--r)}
+.seg button{border-radius:2px}
+
+/* ---------- campi ---------- */
+.inp,label.f input,label.f select,label.f textarea{border-radius:2px;border-color:var(--field-line);padding:5px 7px;font-size:13px}
+.inp:focus,label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(239,125,0,.18)}
+label.f{font-size:11.5px;color:var(--muted);gap:3px}
+
+/* ---------- tabelle fitte a righe alternate ---------- */
+table.list,table.righe,.tablewrap table{font-size:12.5px;border-collapse:collapse}
+table.list th,table.righe th,.tablewrap table th{background:#f4f6f9;color:#44516a;font-size:11.5px;font-weight:600;text-transform:none;letter-spacing:0;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.list td,.tablewrap table td{padding:5px 8px;border-bottom:1px solid #eef1f5}
+table.list tbody tr:nth-child(even) td{background:#fafbfc}
+table.list tbody tr:hover td{background:#fff6ea}
+table.righe td{padding-top:3px;padding-bottom:3px}
+table.righe tr.sez td{background:var(--cl-head)}
+
+/* ---------- home, cruscotti, quadro ---------- */
+.home-btn{border-radius:var(--r);box-shadow:none;border:1px solid var(--line);padding:16px;min-height:140px}
+.home-btn:hover{transform:none;border-color:var(--accent);box-shadow:var(--sh-up)}
+.home-btn .ico,.home-link .ico{border-radius:4px;width:38px;height:38px}
+.home-btn b{font-size:17px}
+.kpi{gap:10px;margin-bottom:12px}
+.kpi-c{border-radius:var(--r);box-shadow:none;padding:10px 12px}
+.kpi-c b{font-size:20px}
+.qbox{border-radius:var(--r)!important}
+.qsconto{border-radius:var(--r)}
+.dialog{border-radius:4px}
+.chip{border-radius:3px}
+.home-link{border-radius:var(--r);box-shadow:none}
+.home-link:hover{transform:none}
+.card-h .seg,.seg{background:#fff;border:1px solid var(--line);padding:2px}
+.card-h .seg button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
