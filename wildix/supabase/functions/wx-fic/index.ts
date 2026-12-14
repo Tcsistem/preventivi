@@ -234,24 +234,29 @@ Deno.serve(async (req) => {
         const per = r.periodo || "";
         const descr = String(r.descr).trim();
         return { code: String(r.codice || "").slice(0, 50), name: (per ? `${descr} (${PERIODO[per]})` : descr).slice(0, 2000),
-          qty: num(r.qta), net_price: r2(num(r.prezzo)), discount: 0, vat: { id: iva.id }, measure: String(r.um || "").slice(0, 10) };
+          qty: num(r.qta), net_price: r2(num(r.prezzo)), discount: 0, vat: { id: iva.id }, measure: String(r.um || "").slice(0, 10), _per: per };
       });
     if (!items.length) return json({ errore: "L'offerta non ha righe da mettere nella proforma." }, 400);
     // sconto finale dell'offerta: in % come sconto su ogni riga, in € come riga negativa (solo una tantum)
-    const sf = o.parametri?.scontoFin || {}, sv = num(sf.val);
+    // sconti separati: una tantum e canoni. Formato nuovo {ut:{tipo,val}, can:{tipo,val}}; quello vecchio {tipo,val,canone} vale come prima
+    const sf0 = o.parametri?.scontoFin || {};
+    const SC = (sf0.ut || sf0.can) ? { ut: { tipo: "%", val: 0, ...sf0.ut }, can: { tipo: "%", val: 0, ...sf0.can } }
+      : sf0.tipo === "chiuso" ? { ut: { tipo: "chiuso", val: num(sf0.val) }, can: { tipo: "chiuso", val: num(sf0.canone) } }
+      : sf0.tipo === "€" ? { ut: { tipo: "€", val: num(sf0.val) }, can: { tipo: "%", val: 0 } }
+      : { ut: { tipo: "%", val: num(sf0.val) }, can: { tipo: "%", val: num(sf0.val) } };
     const lordoDi = (p: string) => (o.righe || []).filter((r: any) => r.tipo !== "sez" && r.tipo !== "nota" && (r.periodo || "") === p).reduce((t: number, r: any) => t + num(r.qta) * num(r.prezzo), 0);
-    if (sf.tipo === "chiuso") {
-      // prezzo di chiusura della trattativa: la differenza dal totale diventa una riga di sconto
-      const sU = r2(lordoDi("") - sv), sC = r2(lordoDi("1m") - num(sf.canone));
-      if (sv > 0 && sU > 0) items.push({ code: "", name: "Sconto concordato", qty: 1, net_price: -sU, discount: 0, vat: { id: iva.id }, measure: "" });
-      if (num(sf.canone) > 0 && sC > 0) items.push({ code: "", name: `Sconto concordato sul canone (${PERIODO["1m"]})`, qty: 1, net_price: -sC, discount: 0, vat: { id: iva.id }, measure: "" });
-    } else if (sv > 0) {
-      if (sf.tipo === "€") {
-        const una = (o.righe || []).filter((r: any) => r.tipo !== "sez" && !r.periodo).reduce((t: number, r: any) => t + num(r.qta) * num(r.prezzo), 0);
-        const s = r2(Math.min(sv, una));
-        if (s > 0) items.push({ code: "", name: "Sconto", qty: 1, net_price: -s, discount: 0, vat: { id: iva.id }, measure: "" });
-      } else items.forEach((it: any) => { it.discount = Math.min(sv, 100); });
+    const rigaSconto = (nome: string, s: number) => { if (s > 0) items.push({ code: "", name: nome, qty: 1, net_price: -r2(s), discount: 0, vat: { id: iva.id }, measure: "", _per: "" }); };
+    for (const k of ["ut", "can"] as const) {
+      const d = SC[k], v = num(d.val), canone = k === "can";
+      if (!(v > 0)) continue;
+      if (d.tipo === "%") items.filter((it: any) => canone ? !!it._per : !it._per).forEach((it: any) => { it.discount = Math.min(v, 100); });
+      else {
+        const lordo = lordoDi(canone ? "1m" : "");
+        const s = d.tipo === "chiuso" ? lordo - v : Math.min(v, lordo);
+        rigaSconto(canone ? `Sconto${d.tipo === "chiuso" ? " concordato" : ""} sul canone (${PERIODO["1m"]})` : (d.tipo === "chiuso" ? "Sconto concordato" : "Sconto"), s);
+      }
     }
+    items.forEach((it: any) => { delete it._per; });
 
     const oggi = new Date().toISOString().slice(0, 10);
     const doc: Record<string, unknown> = {
