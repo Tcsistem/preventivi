@@ -521,23 +521,28 @@ function scontoUi(){
   const SC = scSplit(S.offer.parametri.scontoFin);
   $$(".qsc").forEach(box => { const d = SC[box.dataset.q], inp = $("[data-val]", box), ut = box.dataset.q === "ut";
     if (document.activeElement !== inp) inp.value = d.val ? inN(d.val) : "";
-    $$("[data-sc]", box).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sc === d.tipo)));
-    $("[data-lab]", box).textContent = d.tipo === "chiuso" ? (ut ? "Una tantum: prezzo di chiusura (IVA esclusa)" : "Canone mensile concordato (IVA esclusa)") : (ut ? "Sconto una tantum" : "Sconto canoni" + (d.tipo === "€" ? " (sul mensile)" : ""));
+    $("[data-tipo]", box).value = d.tipo;
+    $("[data-um]", box).textContent = d.tipo === "%" ? "%" : "€";
     inp.placeholder = d.tipo === "chiuso" ? (ut ? "es. 3000" : "es. 45") : "0"; });
   scontoHint();
 }
+// riga di risultato sotto ogni voce: totale pieno → scontato (−%)
 function scontoHint(){
-  if (!S.k || !$("#qScHint")) return;
-  const SC = scSplit(S.offer.parametri.scontoFin), U = S.k.per[""], M = S.k.per["1m"], h = [];
-  if (SC.ut.tipo === "chiuso" && num(SC.ut.val) > 0 && num(SC.ut.val) >= U.lordo) h.push("Il prezzo di chiusura è uguale o superiore al totale una tantum (" + eur(U.lordo) + "): nessuno sconto.");
-  else if (U.sconto) h.push("Una tantum: " + eur(U.lordo) + " → " + eur(U.ricavo) + " (−" + n2(U.sconto / U.lordo * 100) + "%).");
-  if (SC.can.tipo === "chiuso" && num(SC.can.val) > 0 && num(SC.can.val) >= M.lordo && M.lordo) h.push("Il canone concordato è uguale o superiore al mensile (" + eur(M.lordo) + "): nessuno sconto.");
-  else if (M.sconto) h.push("Canone mensile: " + eur(M.lordo) + " → " + eur(M.ricavo) + " (−" + n2(M.sconto / M.lordo * 100) + "%).");
-  $("#qScHint").textContent = h.length ? h.join(" ") : "Sconti separati per una tantum e canoni. In stampa e nella proforma compaiono come righe \"Sconto\".";
+  if (!S.k || !$(".sctab")) return;
+  const SC = scSplit(S.offer.parametri.scontoFin), U = S.k.per[""], M = S.k.per["1m"];
+  const ris = (g, d, mese) => {
+    if (!g.lordo) return `<span class="hint">nessuna riga</span>`;
+    if (d.tipo === "chiuso" && num(d.val) > 0 && num(d.val) >= g.lordo) return `<span class="warn">Valore ≥ al totale (${eur(g.lordo)}${mese}): nessuno sconto</span>`;
+    if (!g.sconto) return `<span class="hint">Totale ${eur(g.lordo)}${mese}</span>`;
+    return `${eur(g.lordo)}${mese} → <b>${eur(g.ricavo)}${mese}</b> <span class="neg">−${eur(g.sconto)} (−${n2(g.sconto / g.lordo * 100)}%)</span>`;
+  };
+  $('[data-ris="ut"] td').innerHTML = ris(U, SC.ut, "");
+  const C = PERIODI.filter(([p]) => p).map(([p]) => S.k.per[p]).filter(g => g.lordo);
+  $('[data-ris="can"] td').innerHTML = C.length <= 1 || SC.can.tipo !== "%" ? ris(M.lordo ? M : (C[0] || M), SC.can, M.lordo ? "/mese" : "") : ris(M, SC.can, "/mese") + ` <span class="hint">(anche sugli altri canoni)</span>`;
 }
 $$(".qsc").forEach(box => {
   $("[data-val]", box).addEventListener("input", e => { scGet()[box.dataset.q].val = num(e.target.value); update(); markDirty(); });
-  $$("[data-sc]", box).forEach(b => b.addEventListener("click", () => { scGet()[box.dataset.q].tipo = b.dataset.sc; scontoUi(); update(); markDirty(); }));
+  $("[data-tipo]", box).addEventListener("change", e => { scGet()[box.dataset.q].tipo = e.target.value; scontoUi(); update(); markDirty(); });
 });
 $("#quadro").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; S.offer.parametri.vista = b.dataset.v; update(); markDirty(); });
 

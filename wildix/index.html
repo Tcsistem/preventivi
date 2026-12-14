@@ -7,9 +7,9 @@
 <title>TC Sistem Gestionale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=202612142245">
-<link rel="stylesheet" href="css/wx.css?v=202612142245">
-<link rel="stylesheet" href="css/tema.css?v=202612142245">
+<link rel="stylesheet" href="../css/app.css?v=202612142251">
+<link rel="stylesheet" href="css/wx.css?v=202612142251">
+<link rel="stylesheet" href="css/tema.css?v=202612142251">
 </head>
 <body>
 
@@ -249,21 +249,20 @@
       <div class="card conti" id="qCard">
         <div class="conti-h"><h3>Quadro economico</h3><button class="btn sm ghost" id="bQChiudi" type="button" title="Nascondi il quadro e allarga l'offerta" aria-label="Nascondi il quadro economico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="m9 6 6 6-6 6"/></svg></button></div>
         <div class="qsconto">
-          <div class="qsc" data-q="ut">
-            <label for="qScUt" data-lab>Sconto una tantum</label>
-            <div class="row">
-              <input class="inp n" id="qScUt" data-val inputmode="decimal" placeholder="0">
-              <div class="seg" role="group" aria-label="Tipo di sconto una tantum"><button type="button" data-sc="%">%</button><button type="button" data-sc="€">€</button><button type="button" data-sc="chiuso" title="Prezzo finale concordato con il cliente (chiusura trattativa)">Chiuso</button></div>
-            </div>
-          </div>
-          <div class="qsc" data-q="can" style="margin-top:8px">
-            <label for="qScCan" data-lab>Sconto canone mensile</label>
-            <div class="row">
-              <input class="inp n" id="qScCan" data-val inputmode="decimal" placeholder="0">
-              <div class="seg" role="group" aria-label="Tipo di sconto canone"><button type="button" data-sc="%">%</button><button type="button" data-sc="€">€</button><button type="button" data-sc="chiuso" title="Canone mensile concordato con il cliente">Chiuso</button></div>
-            </div>
-          </div>
-          <p class="hint" id="qScHint"></p>
+          <div class="sctit">Sconti al cliente</div>
+          <table class="sctab">
+            <thead><tr><th>Voce</th><th>Tipo</th><th class="r">Valore</th></tr></thead>
+            <tbody>
+              <tr class="qsc" data-q="ut"><td>Una tantum</td>
+                <td><select data-tipo aria-label="Tipo sconto una tantum"><option value="%">Sconto %</option><option value="€">Sconto €</option><option value="chiuso">Chiuso a</option></select></td>
+                <td class="r"><input id="qScUt" data-val inputmode="decimal" placeholder="0"><span data-um>%</span></td></tr>
+              <tr class="ris" data-ris="ut"><td colspan="3"></td></tr>
+              <tr class="qsc" data-q="can"><td>Canoni</td>
+                <td><select data-tipo aria-label="Tipo sconto canoni"><option value="%">Sconto %</option><option value="€">Sconto €/mese</option><option value="chiuso">Chiuso a</option></select></td>
+                <td class="r"><input id="qScCan" data-val inputmode="decimal" placeholder="0"><span data-um>%</span></td></tr>
+              <tr class="ris" data-ris="can"><td colspan="3"></td></tr>
+            </tbody>
+          </table>
         </div>
         <div id="quadro"></div>
         <div class="row" style="margin-top:14px">
@@ -461,11 +460,11 @@
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612142245"></script>
-<script src="js/prova.js?v=202612142245"></script>
-<script src="js/app.js?v=202612142245"></script>
-<script src="js/magazzino.js?v=202612142245"></script>
-<script src="js/mano.js?v=202612142245"></script>
-<script src="js/lista.js?v=202612142245"></script>
+<script src="js/config.js?v=202612142251"></script>
+<script src="js/prova.js?v=202612142251"></script>
+<script src="js/app.js?v=202612142251"></script>
+<script src="js/magazzino.js?v=202612142251"></script>
+<script src="js/mano.js?v=202612142251"></script>
+<script src="js/lista.js?v=202612142251"></script>
 </body>
 </html>
