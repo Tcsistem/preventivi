@@ -288,7 +288,9 @@ label.f{color:#3d4a5a}
 /* stampa: niente spazio per il menu laterale, il foglio occupa tutta la pagina A4 */
 @media print{
   html,body{padding:0!important;margin:0!important;width:auto!important;min-width:0!important;transition:none!important}
-  #printArea,#printArea .paper{width:100%!important;max-width:none!important;margin:0!important}
+  /* larghezza fissa del foglio A4: così il browser non impagina sulla larghezza della finestra (Safari, iPad) e il foglio resta centrato */
+  html,body{width:210mm!important}
+  #printArea,#printArea .paper{width:210mm!important;max-width:none!important;margin:0 auto!important}
   /* margini dentro il foglio (ripetuti su ogni pagina): con @page a margine 0 il browser non stampa data, titolo e indirizzo */
   #printArea .paper{padding:10mm 10mm 12mm!important;box-sizing:border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 }
