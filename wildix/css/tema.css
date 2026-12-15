@@ -289,7 +289,10 @@ label.f{color:#3d4a5a}
 @media print{
   html,body{padding:0!important;margin:0!important;width:auto!important;min-width:0!important;transition:none!important}
   #printArea,#printArea .paper{width:100%!important;max-width:none!important;margin:0!important}
+  /* margini dentro il foglio (ripetuti su ogni pagina): con @page a margine 0 il browser non stampa data, titolo e indirizzo */
+  #printArea .paper{padding:10mm 10mm 12mm!important;box-sizing:border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 }
+@page{size:A4;margin:0}
 
 /* sconti al cliente: tabellina stile gestionale */
 .qsconto{border:1px solid var(--field-line,#c3ccd7);border-radius:8px;padding:0;overflow:hidden;background:#fff}
