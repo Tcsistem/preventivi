@@ -2,7 +2,7 @@
 // di rapportino dettata dal tecnico. La bozza compare nell'app rapportini (scheda Ticket → "Rapportini preparati"):
 // il tecnico la apre, controlla, fa firmare il cliente e invia come sempre.
 // "Verify JWT" DISATTIVATO. Header: Authorization: Bearer <WX_BOT_KEY> (lo stesso di Fred).
-// Azioni (body JSON):
+// Azioni (body JSON; i campi possono stare anche dentro "dati", come oggetto o come testo JSON):
 //   {azione:"tecnici"}                                   elenco dei tecnici (tabella operai)
 //   {azione:"crea_rapportino", tecnico, data, cliente, indirizzo, email_cliente, ticket, lavoro_svolto, richiesta_cliente,
 //        completamento, operai:[{nome, ore_lavoro, ore_straordinario, ore_sabato, ore_festivo, ore_viaggio}],
@@ -150,8 +150,14 @@ Deno.serve(async (req) => {
     const key = env("WX_BOT_KEY");
     const auth = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!key || auth !== key) return json({ errore: "Non autorizzato" }, 401);
-    const b = await req.json().catch(() => ({}));
-    const azione = String(b.azione || "");
+    let b = await req.json().catch(() => ({}));
+    // dall'agente Wilma i campi arrivano in un unico argomento "dati" (JSON in testo)
+    if (b && b.dati !== undefined) {
+      let x: any = b.dati;
+      if (typeof x === "string") { const t = x.trim(); try { x = t ? JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)) : {}; } catch (_) { return json({ ok: false, messaggio: "Il campo dati non è un JSON valido: riprova scrivendo i campi come JSON." }); } }
+      const { dati: _d, ...resto } = b; b = { ...(x || {}), ...resto };
+    }
+    const azione = String(b.azione || "").trim();
     const elenco = await tecnici();
 
     if (azione === "tecnici") return json({ ok: true, tecnici: elenco });
