@@ -56,7 +56,20 @@ function trovaTecnico(nome: string, elenco: string[]): { nome?: string; dubbi?: 
   return {};
 }
 
+// gli argomenti degli strumenti Wilma sono testo: operai e materiali arrivano come JSON in una stringa (o righe "nome: 3h lavoro, 1h viaggio")
+function lista(v: unknown, tipo: "operai" | "materiali"): any[] | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (Array.isArray(v)) return v;
+  const t = pulisci(v, 6000); if (!t) return undefined;
+  try { const j = JSON.parse(t); return Array.isArray(j) ? j : [j]; } catch (_) { /* formato libero */ }
+  return t.split(/[;\n]+/).map((r) => r.trim()).filter(Boolean).map((r) => {
+    if (tipo === "materiali") { const m = r.match(/^([\d.,]+)\s*([a-zA-Z.]{1,6})?\s+(.+)$/); return m ? { quantita: m[1], unita: m[2] || "", descrizione: m[3] } : { descrizione: r }; }
+    const [nome, resto = ""] = r.split(":"); const num = (k: RegExp) => (resto.match(new RegExp("([\\d.,]+)\\s*h?\\s*(?:di\\s*)?" + k.source, "i")) || [])[1];
+    return { nome, ore_lavoro: num(/lav/) || (resto.match(/^\s*([\d.,]+)/) || [])[1], ore_straordinario: num(/straord/), ore_sabato: num(/sab/), ore_festivo: num(/fest/), ore_viaggio: num(/viag/) };
+  });
+}
 async function componi(b: any, base: any, elenco: string[]) {
+  b = { ...b, operai: lista(b.operai, "operai"), materiali: lista(b.materiali, "materiali") };
   const d: any = { ...(base || {}) };
   const set = (k: string, v: unknown) => { if (v !== undefined && v !== null && String(v).trim() !== "") d[k] = v; };
   // tecnico responsabile
